@@ -1,0 +1,6 @@
+[
+  { "id": "grunt", "name": "Grunt", "hp": 40, "speed": 1.2, "reward": 5, "leakDamage": 1, "radius": 0.25, "color": "#86efac" },
+  { "id": "runner", "name": "Runner", "hp": 25, "speed": 2.2, "reward": 6, "leakDamage": 1, "radius": 0.2, "color": "#fde047" },
+  { "id": "tank", "name": "Tank", "hp": 160, "speed": 0.7, "reward": 15, "leakDamage": 2, "radius": 0.33, "color": "#fb923c" },
+  { "id": "boss", "name": "Boss", "hp": 1200, "speed": 0.5, "reward": 100, "leakDamage": 10, "radius": 0.45, "color": "#f472b6" }
+]

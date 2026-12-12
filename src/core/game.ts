@@ -1,0 +1,368 @@
+import { buildPath, positionAt, tileKey, type Path } from './path';
+import type {
+  CommandResult,
+  Enemy,
+  EnemyDef,
+  GameConfig,
+  GameEvent,
+  GameState,
+  Projectile,
+  Tower,
+  TowerDef,
+  Vec2,
+} from './types';
+
+const dist2 = (a: Vec2, b: Vec2) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
+const ok = (): CommandResult => ({ ok: true });
+const fail = (reason: string): CommandResult => ({ ok: false, reason });
+
+export interface TowerStats {
+  damage: number;
+  range: number;
+  fireRate: number;
+}
+
+/**
+ * 순수 게임 시뮬레이션. DOM/Canvas/시간 API 에 의존하지 않는다.
+ * - 입력: 커맨드 메서드 (placeTower, upgradeTower, sellTower, startWave)
+ * - 진행: step(dt) — 고정 dt 로 호출하면 결과가 결정적(deterministic)이다.
+ * - 출력: state (읽기 전용으로 취급), drainEvents()
+ */
+export class Game {
+  readonly config: GameConfig;
+  readonly path: Path;
+  readonly state: GameState;
+  private readonly towerDefs: Map<string, TowerDef>;
+  private readonly enemyDefs: Map<string, EnemyDef>;
+  private readonly blocked: Set<string>;
+
+  constructor(config: GameConfig) {
+    this.config = config;
+    this.path = buildPath(config.map);
+    this.towerDefs = new Map(config.towers.map((t) => [t.id, t]));
+    this.enemyDefs = new Map(config.enemies.map((e) => [e.id, e]));
+    this.blocked = new Set((config.map.blocked ?? []).map(([c, r]) => tileKey(c, r)));
+    this.state = {
+      time: 0,
+      status: 'building',
+      gold: config.rules.startGold,
+      lives: config.rules.startLives,
+      waveIndex: 0,
+      enemies: [],
+      towers: [],
+      projectiles: [],
+      spawnQueue: [],
+      events: [],
+      nextId: 1,
+      stats: { kills: 0, leaks: 0, goldEarned: 0 },
+    };
+  }
+
+  // ── 조회 ───────────────────────────────────────────────────
+
+  towerDef(id: string): TowerDef {
+    const def = this.towerDefs.get(id);
+    if (!def) throw new Error(`unknown tower: ${id}`);
+    return def;
+  }
+
+  enemyDef(id: string): EnemyDef {
+    const def = this.enemyDefs.get(id);
+    if (!def) throw new Error(`unknown enemy: ${id}`);
+    return def;
+  }
+
+  towerAt(col: number, row: number): Tower | undefined {
+    return this.state.towers.find((t) => t.col === col && t.row === row);
+  }
+
+  towerStats(tower: Tower): TowerStats {
+    const def = this.towerDef(tower.defId);
+    let damage = def.damage;
+    let range = def.range;
+    for (let i = 0; i < tower.level; i++) {
+      const up = def.upgrades[i]!;
+      damage *= up.damageMul;
+      range *= up.rangeMul;
+    }
+    return { damage, range, fireRate: def.fireRate };
+  }
+
+  /** 다음 업그레이드 비용. 최대 레벨이면 null */
+  upgradeCost(tower: Tower): number | null {
+    return this.towerDef(tower.defId).upgrades[tower.level]?.cost ?? null;
+  }
+
+  sellValue(tower: Tower): number {
+    return Math.floor(tower.totalSpent * this.config.rules.sellRefundRatio);
+  }
+
+  /** 해당 타일에 건설 가능한지. 불가능하면 이유 문자열 */
+  placementError(col: number, row: number): string | null {
+    const { cols, rows } = this.config.map;
+    if (col < 0 || row < 0 || col >= cols || row >= rows) return 'out of bounds';
+    const key = tileKey(col, row);
+    if (this.path.tiles.has(key)) return 'on path';
+    if (this.blocked.has(key)) return 'blocked';
+    if (this.towerAt(col, row)) return 'occupied';
+    return null;
+  }
+
+  get isOver(): boolean {
+    return this.state.status === 'won' || this.state.status === 'lost';
+  }
+
+  get totalWaves(): number {
+    return this.config.waves.length;
+  }
+
+  // ── 커맨드 ─────────────────────────────────────────────────
+
+  placeTower(defId: string, col: number, row: number): CommandResult {
+    if (this.isOver) return fail('game over');
+    const def = this.towerDefs.get(defId);
+    if (!def) return fail(`unknown tower: ${defId}`);
+    const where = this.placementError(col, row);
+    if (where) return fail(where);
+    if (this.state.gold < def.cost) return fail('not enough gold');
+
+    this.state.gold -= def.cost;
+    this.state.towers.push({
+      id: this.state.nextId++,
+      defId,
+      col,
+      row,
+      level: 0,
+      cooldown: 0,
+      totalSpent: def.cost,
+    });
+    return ok();
+  }
+
+  upgradeTower(towerId: number): CommandResult {
+    if (this.isOver) return fail('game over');
+    const tower = this.state.towers.find((t) => t.id === towerId);
+    if (!tower) return fail('no such tower');
+    const cost = this.upgradeCost(tower);
+    if (cost === null) return fail('max level');
+    if (this.state.gold < cost) return fail('not enough gold');
+
+    this.state.gold -= cost;
+    tower.totalSpent += cost;
+    tower.level++;
+    return ok();
+  }
+
+  sellTower(towerId: number): CommandResult {
+    if (this.isOver) return fail('game over');
+    const idx = this.state.towers.findIndex((t) => t.id === towerId);
+    if (idx < 0) return fail('no such tower');
+    const tower = this.state.towers[idx]!;
+    this.state.gold += this.sellValue(tower);
+    this.state.towers.splice(idx, 1);
+    return ok();
+  }
+
+  startWave(): CommandResult {
+    if (this.state.status !== 'building') return fail(`cannot start wave while ${this.state.status}`);
+    const wave = this.config.waves[this.state.waveIndex];
+    if (!wave) return fail('no more waves');
+
+    const queue = this.state.spawnQueue;
+    for (const g of wave.groups) {
+      for (let i = 0; i < g.count; i++) {
+        queue.push({
+          at: this.state.time + (g.delay ?? 0) + i * g.interval,
+          enemy: g.enemy,
+          hpMul: wave.hpMul ?? 1,
+        });
+      }
+    }
+    queue.sort((a, b) => a.at - b.at);
+    this.state.status = 'wave';
+    this.emit({ type: 'waveStarted', wave: this.state.waveIndex + 1 });
+    return ok();
+  }
+
+  /** 누적된 이벤트를 꺼내고 비운다 (렌더러/사운드/분석용) */
+  drainEvents(): GameEvent[] {
+    const events = this.state.events;
+    this.state.events = [];
+    return events;
+  }
+
+  // ── 시뮬레이션 ─────────────────────────────────────────────
+
+  step(dt: number): void {
+    if (this.isOver) return;
+    const s = this.state;
+    s.time += dt;
+
+    this.spawnDue();
+    this.moveEnemies(dt);
+    if (this.isOver) return;
+    this.updateTowers(dt);
+    this.updateProjectiles(dt);
+    this.checkWaveEnd();
+  }
+
+  private emit(e: GameEvent) {
+    this.state.events.push(e);
+  }
+
+  private spawnDue() {
+    const s = this.state;
+    while (s.spawnQueue.length > 0 && s.spawnQueue[0]!.at <= s.time) {
+      const entry = s.spawnQueue.shift()!;
+      const def = this.enemyDef(entry.enemy);
+      const hp = Math.round(def.hp * entry.hpMul);
+      s.enemies.push({
+        id: s.nextId++,
+        defId: def.id,
+        hp,
+        maxHp: hp,
+        dist: 0,
+        pos: positionAt(this.path, 0),
+        slowFactor: 1,
+        slowUntil: 0,
+      });
+    }
+  }
+
+  private moveEnemies(dt: number) {
+    const s = this.state;
+    const survivors: Enemy[] = [];
+    for (const e of s.enemies) {
+      const def = this.enemyDef(e.defId);
+      const slow = s.time < e.slowUntil ? e.slowFactor : 1;
+      e.dist += def.speed * slow * dt;
+      if (e.dist >= this.path.length) {
+        s.lives -= def.leakDamage;
+        s.stats.leaks++;
+        this.emit({ type: 'enemyLeaked', enemyId: e.id, defId: e.defId, damage: def.leakDamage });
+        continue;
+      }
+      e.pos = positionAt(this.path, e.dist);
+      survivors.push(e);
+    }
+    s.enemies = survivors;
+
+    if (s.lives <= 0) {
+      s.lives = 0;
+      s.status = 'lost';
+      this.emit({ type: 'gameLost' });
+    }
+  }
+
+  private updateTowers(dt: number) {
+    const s = this.state;
+    for (const tower of s.towers) {
+      tower.cooldown = Math.max(0, tower.cooldown - dt);
+      if (tower.cooldown > 0) continue;
+
+      const stats = this.towerStats(tower);
+      const center = { x: tower.col + 0.5, y: tower.row + 0.5 };
+      const target = this.pickTarget(center, stats.range);
+      if (!target) continue;
+
+      const def = this.towerDef(tower.defId);
+      s.projectiles.push({
+        id: s.nextId++,
+        towerId: tower.id,
+        targetId: target.id,
+        pos: { ...center },
+        aim: { ...target.pos },
+        speed: def.projectileSpeed,
+        damage: stats.damage,
+        splashRadius: def.splashRadius ?? 0,
+        slow: def.slow,
+      });
+      tower.cooldown = 1 / stats.fireRate;
+      this.emit({ type: 'towerFired', towerId: tower.id });
+    }
+  }
+
+  /** 기본 타게팅: 사거리 안에서 경로상 가장 앞선 적 ("first") */
+  private pickTarget(from: Vec2, range: number): Enemy | undefined {
+    const r2 = range * range;
+    let best: Enemy | undefined;
+    for (const e of this.state.enemies) {
+      if (dist2(from, e.pos) > r2) continue;
+      if (!best || e.dist > best.dist) best = e;
+    }
+    return best;
+  }
+
+  private updateProjectiles(dt: number) {
+    const s = this.state;
+    const byId = new Map(s.enemies.map((e) => [e.id, e]));
+    const flying: Projectile[] = [];
+
+    for (const p of s.projectiles) {
+      const target = byId.get(p.targetId);
+      if (target && target.hp > 0) p.aim = { ...target.pos };
+
+      const dx = p.aim.x - p.pos.x;
+      const dy = p.aim.y - p.pos.y;
+      const d = Math.hypot(dx, dy);
+      const travel = p.speed * dt;
+      if (d > travel) {
+        p.pos.x += (dx / d) * travel;
+        p.pos.y += (dy / d) * travel;
+        flying.push(p);
+        continue;
+      }
+
+      // 명중
+      p.pos = { ...p.aim };
+      this.emit({ type: 'projectileHit', pos: { ...p.aim }, splashRadius: p.splashRadius });
+      if (p.splashRadius > 0) {
+        for (const e of s.enemies) {
+          if (e.hp <= 0) continue;
+          const reach = p.splashRadius + this.enemyDef(e.defId).radius;
+          if (dist2(e.pos, p.aim) <= reach * reach) this.applyHit(e, p);
+        }
+      } else if (target && target.hp > 0) {
+        this.applyHit(target, p);
+      }
+    }
+
+    s.projectiles = flying;
+    s.enemies = s.enemies.filter((e) => e.hp > 0);
+  }
+
+  private applyHit(e: Enemy, p: Projectile) {
+    const s = this.state;
+    e.hp -= p.damage;
+    if (p.slow) {
+      e.slowFactor = s.time < e.slowUntil ? Math.min(e.slowFactor, p.slow.factor) : p.slow.factor;
+      e.slowUntil = Math.max(e.slowUntil, s.time + p.slow.duration);
+    }
+    if (e.hp <= 0) {
+      const def = this.enemyDef(e.defId);
+      s.gold += def.reward;
+      s.stats.kills++;
+      s.stats.goldEarned += def.reward;
+      this.emit({ type: 'enemyKilled', enemyId: e.id, defId: e.defId, reward: def.reward, pos: { ...e.pos } });
+    }
+  }
+
+  private checkWaveEnd() {
+    const s = this.state;
+    if (s.status !== 'wave' || s.spawnQueue.length > 0 || s.enemies.length > 0) return;
+
+    const wave = this.config.waves[s.waveIndex]!;
+    s.gold += wave.bonus;
+    s.stats.goldEarned += wave.bonus;
+    this.emit({ type: 'waveCleared', wave: s.waveIndex + 1, bonus: wave.bonus });
+    s.waveIndex++;
+    s.projectiles = [];
+
+    if (s.waveIndex >= this.config.waves.length) {
+      s.status = 'won';
+      this.emit({ type: 'gameWon' });
+    } else {
+      s.status = 'building';
+    }
+  }
+}

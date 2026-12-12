@@ -1,0 +1,83 @@
+:root {
+  --bg: #0e1513;
+  --panel: #16201d;
+  --line: #2a3a34;
+  --text: #e5ece8;
+  --muted: #8ea39a;
+  --accent: #7dd3fc;
+  --gold: #fde68a;
+  --danger: #f87171;
+  font-family: system-ui, -apple-system, 'Segoe UI', 'Noto Sans KR', sans-serif;
+  color: var(--text);
+  background: var(--bg);
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; }
+#app { max-width: 1120px; margin: 0 auto; padding: 12px 16px 24px; }
+
+button {
+  font: inherit; color: var(--text); background: #22302b; border: 1px solid var(--line);
+  border-radius: 8px; padding: 6px 12px; cursor: pointer;
+}
+button:hover:not(:disabled) { border-color: var(--accent); }
+button:disabled { opacity: 0.45; cursor: not-allowed; }
+button.primary { background: #0e7490; border-color: #0891b2; font-weight: 600; }
+button.ghost { background: transparent; }
+button.danger { color: var(--danger); }
+kbd { font-size: 11px; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+.muted { color: var(--muted); font-size: 13px; }
+
+.topbar { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 12px; }
+.brand { font-size: 18px; letter-spacing: 0.02em; }
+.brand b { color: var(--accent); }
+.stats { display: flex; gap: 14px; flex: 1; font-variant-numeric: tabular-nums; }
+.stat { background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; font-size: 14px; }
+.stat.gold { color: var(--gold); }
+.stat.lives { color: #fca5a5; }
+.controls { display: flex; gap: 8px; }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 12px; align-items: start; }
+@media (max-width: 860px) { .layout { grid-template-columns: 1fr; } }
+
+.stage { position: relative; }
+#game { width: 100%; height: auto; display: block; border-radius: 10px; border: 1px solid var(--line); image-rendering: auto; }
+
+.side { display: flex; flex-direction: column; gap: 12px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+.card h3 { margin: 0 0 8px; font-size: 13px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+.card:empty { display: none; }
+
+#shop-list { display: flex; flex-direction: column; gap: 6px; }
+.tower-btn { display: grid; grid-template-columns: 16px 1fr auto auto; align-items: center; gap: 8px; text-align: left; }
+.tower-btn.active { border-color: var(--accent); background: #164e63; }
+.tower-btn.poor .cost { color: var(--danger); }
+.tower-btn .cost { color: var(--gold); font-variant-numeric: tabular-nums; }
+.tower-btn small { color: var(--muted); margin-left: 4px; }
+.swatch { width: 14px; height: 14px; border-radius: 50%; display: inline-block; }
+
+.insp-title { display: flex; align-items: center; gap: 8px; font-weight: 600; margin-bottom: 8px; }
+.insp-title .muted { margin-left: auto; font-weight: 400; }
+#inspector dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0 0 10px; font-size: 14px; }
+#inspector dt { color: var(--muted); }
+#inspector dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+#inspector .row { display: flex; gap: 6px; }
+#inspector .row button { flex: 1; font-size: 13px; }
+
+#next-wave ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+.dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 8px; }
+
+#overlay { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(5, 10, 8, 0.6); border-radius: 10px; }
+#overlay[hidden] { display: none; }
+#overlay .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 24px 32px; text-align: center; }
+#overlay h2 { margin: 0 0 8px; font-size: 28px; }
+#overlay .won h2 { color: #86efac; }
+#overlay .lost h2 { color: var(--danger); }
+
+#toast {
+  position: absolute; left: 50%; top: 12px; transform: translate(-50%, -8px); opacity: 0; pointer-events: none;
+  background: #3f1d1d; border: 1px solid #7f1d1d; color: #fecaca; padding: 6px 14px; border-radius: 8px; font-size: 14px;
+  transition: opacity 0.15s, transform 0.15s;
+}
+#toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+footer { margin-top: 12px; color: var(--muted); font-size: 12px; text-align: center; }

@@ -1,0 +1,22 @@
+{
+  "name": "easydefense",
+  "private": true,
+  "version": "0.1.0",
+  "description": "EasyDefense (ED) - a lightweight, data-driven web tower defense game",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit",
+    "check": "npm run typecheck && npm run test && vite build",
+    "sim": "vitest run tests/balance.test.ts --reporter verbose"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
+  }
+}

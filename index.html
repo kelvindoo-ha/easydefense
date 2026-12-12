@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="EasyDefense - 가볍게 즐기는 웹 타워 디펜스" />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <title>EasyDefense</title>
+  </head>
+  <body>
+    <div id="app">
+      <header class="topbar">
+        <div class="brand"><b>ED</b> EasyDefense</div>
+        <div class="stats">
+          <span id="stat-gold" class="stat gold"></span>
+          <span id="stat-lives" class="stat lives"></span>
+          <span id="stat-wave" class="stat wave"></span>
+        </div>
+        <div class="controls">
+          <button id="btn-pause" class="ghost"></button>
+          <button id="btn-speed" class="ghost"></button>
+          <button id="btn-start" class="primary"></button>
+        </div>
+      </header>
+      <main class="layout">
+        <div class="stage">
+          <canvas id="game"></canvas>
+          <div id="overlay" hidden></div>
+          <div id="toast" role="status"></div>
+        </div>
+        <aside class="side">
+          <section class="card">
+            <h3 id="shop-title"></h3>
+            <div id="shop-list"></div>
+          </section>
+          <section class="card" id="inspector"></section>
+          <section class="card" id="next-wave"></section>
+        </aside>
+      </main>
+      <footer id="help"></footer>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

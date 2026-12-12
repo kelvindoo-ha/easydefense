@@ -1,0 +1,41 @@
+[
+  {"bonus": 15, "hpMul": 1, "groups": [
+    {"enemy": "grunt", "count": 8, "interval": 1}
+  ]},
+  {"bonus": 20, "hpMul": 1.15, "groups": [
+    {"enemy": "grunt", "count": 12, "interval": 0.8}
+  ]},
+  {"bonus": 20, "hpMul": 1.35, "groups": [
+    {"enemy": "runner", "count": 10, "interval": 0.6},
+    {"enemy": "grunt", "count": 6, "interval": 1, "delay": 3}
+  ]},
+  {"bonus": 25, "hpMul": 1.6, "groups": [
+    {"enemy": "grunt", "count": 10, "interval": 0.7},
+    {"enemy": "tank", "count": 2, "interval": 3, "delay": 4}
+  ]},
+  {"bonus": 25, "hpMul": 1.95, "groups": [
+    {"enemy": "runner", "count": 15, "interval": 0.4},
+    {"enemy": "tank", "count": 3, "interval": 2.5, "delay": 2}
+  ]},
+  {"bonus": 30, "hpMul": 2.3, "groups": [
+    {"enemy": "tank", "count": 6, "interval": 2},
+    {"enemy": "grunt", "count": 15, "interval": 0.5, "delay": 1}
+  ]},
+  {"bonus": 30, "hpMul": 2.7, "groups": [
+    {"enemy": "runner", "count": 25, "interval": 0.3}
+  ]},
+  {"bonus": 35, "hpMul": 3.1, "groups": [
+    {"enemy": "tank", "count": 10, "interval": 1.5},
+    {"enemy": "runner", "count": 15, "interval": 0.5, "delay": 5}
+  ]},
+  {"bonus": 40, "hpMul": 3.55, "groups": [
+    {"enemy": "grunt", "count": 30, "interval": 0.3},
+    {"enemy": "tank", "count": 8, "interval": 1.5, "delay": 3},
+    {"enemy": "runner", "count": 20, "interval": 0.4, "delay": 8}
+  ]},
+  {"bonus": 0, "hpMul": 4, "groups": [
+    {"enemy": "tank", "count": 10, "interval": 1.2},
+    {"enemy": "runner", "count": 20, "interval": 0.4, "delay": 4},
+    {"enemy": "boss", "count": 1, "interval": 1, "delay": 10}
+  ]}
+]

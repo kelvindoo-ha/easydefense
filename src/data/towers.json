@@ -1,0 +1,49 @@
+[
+  {
+    "id": "arrow",
+    "name": "Arrow",
+    "hotkey": "1",
+    "cost": 50,
+    "range": 2.6,
+    "fireRate": 1.5,
+    "damage": 12,
+    "projectileSpeed": 10,
+    "color": "#7dd3fc",
+    "upgrades": [
+      { "cost": 60, "damageMul": 1.5, "rangeMul": 1.1 },
+      { "cost": 110, "damageMul": 1.6, "rangeMul": 1.1 }
+    ]
+  },
+  {
+    "id": "cannon",
+    "name": "Cannon",
+    "hotkey": "2",
+    "cost": 80,
+    "range": 2.2,
+    "fireRate": 0.6,
+    "damage": 30,
+    "projectileSpeed": 6,
+    "splashRadius": 1.0,
+    "color": "#fca5a5",
+    "upgrades": [
+      { "cost": 80, "damageMul": 1.5, "rangeMul": 1.05 },
+      { "cost": 140, "damageMul": 1.6, "rangeMul": 1.05 }
+    ]
+  },
+  {
+    "id": "frost",
+    "name": "Frost",
+    "hotkey": "3",
+    "cost": 70,
+    "range": 2.0,
+    "fireRate": 1.0,
+    "damage": 5,
+    "projectileSpeed": 8,
+    "slow": { "factor": 0.5, "duration": 1.5 },
+    "color": "#c4b5fd",
+    "upgrades": [
+      { "cost": 60, "damageMul": 1.4, "rangeMul": 1.15 },
+      { "cost": 100, "damageMul": 1.4, "rangeMul": 1.15 }
+    ]
+  }
+]
