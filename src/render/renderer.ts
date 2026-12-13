@@ -12,7 +12,7 @@ export interface ViewState {
 }
 
 interface Effect {
-  kind: 'text' | 'ring';
+  kind: 'text' | 'ring' | 'burst' | 'flash';
   x: number;
   y: number;
   text?: string;
@@ -82,6 +82,15 @@ export class Renderer {
     for (const e of events) {
       if (e.type === 'enemyKilled') {
         this.effects.push({
+          kind: 'burst',
+          x: e.pos.x * TILE,
+          y: e.pos.y * TILE,
+          color: this.game.enemyDef(e.defId).color,
+          radius: this.game.enemyDef(e.defId).radius * TILE,
+          ttl: 0.35,
+          maxTtl: 0.35,
+        });
+        this.effects.push({
           kind: 'text',
           x: e.pos.x * TILE,
           y: e.pos.y * TILE,
@@ -90,6 +99,8 @@ export class Renderer {
           ttl: 0.8,
           maxTtl: 0.8,
         });
+      } else if (e.type === 'enemyLeaked') {
+        this.effects.push({ kind: 'flash', x: 0, y: 0, color: '#ef4444', ttl: 0.4, maxTtl: 0.4 });
       } else if (e.type === 'projectileHit' && e.splashRadius > 0) {
         this.effects.push({
           kind: 'ring',
@@ -167,6 +178,16 @@ export class Renderer {
       ctx.fill();
       ctx.stroke();
 
+      // 포신: 마지막 조준 방향
+      const barrelLen = TILE * 0.34;
+      const barrelW = def.splashRadius ? 9 : 5;
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(t.angle);
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(0, -barrelW / 2, barrelLen, barrelW);
+      ctx.restore();
+
       ctx.fillStyle = def.color;
       ctx.beginPath();
       ctx.arc(cx, cy, TILE * 0.2, 0, Math.PI * 2);
@@ -231,6 +252,19 @@ export class Renderer {
         ctx.font = 'bold 14px system-ui, sans-serif';
         ctx.textAlign = 'center';
         ctx.fillText(fx.text, fx.x, fx.y - (1 - a) * 24);
+      } else if (fx.kind === 'burst' && fx.radius) {
+        ctx.fillStyle = fx.color;
+        const spread = fx.radius + (1 - a) * TILE * 0.6;
+        for (let i = 0; i < 8; i++) {
+          const ang = (i / 8) * Math.PI * 2 + fx.x * 0.01;
+          ctx.beginPath();
+          ctx.arc(fx.x + Math.cos(ang) * spread, fx.y + Math.sin(ang) * spread, 2.5 * a + 0.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (fx.kind === 'flash') {
+        ctx.strokeStyle = fx.color;
+        ctx.lineWidth = 10;
+        ctx.strokeRect(5, 5, this.canvas.width - 10, this.canvas.height - 10);
       } else if (fx.kind === 'ring' && fx.radius) {
         ctx.strokeStyle = fx.color;
         ctx.lineWidth = 2;

@@ -166,6 +166,41 @@ describe('simulation', () => {
     expect(g.state.gold).toBe(gold + 10 + 10 + 20);
   });
 
+  it('targeting modes pick different enemies', () => {
+    // 직선 경로에 적 두 마리: 앞선 약한 grunt, 뒤처진 단단한 tank
+    const make = (mode: 'first' | 'last' | 'strong') => {
+      const g = new Game(tinyConfig({
+        waves: [{ bonus: 0, groups: [
+          { enemy: 'grunt', count: 1, interval: 1 },
+          { enemy: 'tank', count: 1, interval: 1, delay: 1.5 },
+        ] }],
+      }));
+      g.startWave();
+      // 두 적이 모두 사거리에 들어온 순간 타워를 지어 첫 발의 목표를 비교
+      runUntil(g, () => (g.state.enemies.find((e) => e.defId === 'tank')?.pos.x ?? -1) >= 1.8);
+      g.placeTower('cannon', 3, 0);
+      const tower = g.state.towers[0]!;
+      expect(g.setTargeting(tower.id, mode)).toEqual({ ok: true });
+      let fired: number | undefined;
+      runUntil(g, () => {
+        const p = g.state.projectiles[0];
+        if (p && g.state.enemies.length === 2) fired = p.targetId;
+        return fired !== undefined || g.state.status !== 'wave';
+      });
+      return g.state.enemies.find((e) => e.id === fired)?.defId;
+    };
+    expect(make('first')).toBe('grunt');
+    expect(make('last')).toBe('tank');
+    expect(make('strong')).toBe('tank');
+  });
+
+  it('rejects unknown targeting mode', () => {
+    const g = new Game(tinyConfig());
+    g.placeTower('arrow', 2, 0);
+    // @ts-expect-error 잘못된 모드
+    expect(g.setTargeting(g.state.towers[0]!.id, 'random').ok).toBe(false);
+  });
+
   it('is deterministic', () => {
     const play = () => {
       const g = new Game(defaultConfig);

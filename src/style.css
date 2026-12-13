@@ -106,3 +106,8 @@ button, #game { touch-action: manipulation; -webkit-tap-highlight-color: transpa
   .tower-btn .cost { grid-column: 2; }
   button { min-height: 40px; }
 }
+
+.targeting { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+.seg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.seg button { padding: 4px 0; font-size: 12px; }
+.seg button.on { background: #164e63; border-color: var(--accent); }

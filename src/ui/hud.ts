@@ -1,4 +1,5 @@
 import type { Game } from '../core/game';
+import { TARGETING_MODES, type TargetingMode } from '../core/types';
 import type { ViewState } from '../render/renderer';
 import type { Records } from './records';
 import { t } from './strings';
@@ -12,6 +13,7 @@ export interface HudActions {
   toggleMute(): void;
   upgradeSelected(): void;
   sellSelected(): void;
+  setTargeting(mode: TargetingMode): void;
   restart(): void;
 }
 
@@ -61,7 +63,9 @@ export class Hud {
       if (btn?.dataset.tower) actions.selectBuild(btn.dataset.tower);
     });
     this.inspector.addEventListener('click', (e) => {
-      const action = (e.target as HTMLElement).closest<HTMLElement>('[data-action]')?.dataset.action;
+      const el = (e.target as HTMLElement).closest<HTMLElement>('[data-action],[data-targeting]');
+      if (el?.dataset.targeting) actions.setTargeting(el.dataset.targeting as TargetingMode);
+      const action = el?.dataset.action;
       if (action === 'upgrade') actions.upgradeSelected();
       if (action === 'sell') actions.sellSelected();
     });
@@ -145,7 +149,7 @@ export class Hud {
     });
 
     const tower = s.towers.find((x) => x.id === view.selectedTowerId);
-    const inspectKey = tower ? `${tower.id}|${tower.level}|${s.gold}` : 'none';
+    const inspectKey = tower ? `${tower.id}|${tower.level}|${tower.targeting}|${s.gold}` : 'none';
     this.patch('inspector', inspectKey, () => {
       if (!tower) {
         this.inspector.innerHTML = `<p class="muted">${t.noSelection}</p>`;
@@ -166,6 +170,12 @@ export class Hud {
           <button data-action="upgrade" ${cost === null || s.gold < cost ? 'disabled' : ''}>
             ${cost === null ? t.maxLevel : `${t.upgrade} ${cost} (U)`}</button>
           <button data-action="sell" class="danger">${t.sell} +${game.sellValue(tower)} (S)</button>
+        </div>
+        <div class="targeting" role="group" aria-label="${t.targeting}">
+          <span class="muted">${t.targeting}${this.coarse ? '' : ' (T)'}</span>
+          <div class="seg">${TARGETING_MODES.map(
+            (m) => `<button data-targeting="${m}" class="${m === tower.targeting ? 'on' : ''}">${t.targetingModes[m]}</button>`,
+          ).join('')}</div>
         </div>`;
     });
 

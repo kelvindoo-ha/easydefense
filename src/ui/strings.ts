@@ -23,6 +23,8 @@ export const t = {
   upgrade: '업그레이드',
   maxLevel: '최대 레벨',
   sell: '판매',
+  targeting: '공격 대상',
+  targetingModes: { first: '선두', last: '후미', strong: '강한 적', close: '가까운 적' } as Record<string, string>,
   won: '승리!',
   lost: '패배…',
   restart: '다시 하기',
@@ -31,7 +33,7 @@ export const t = {
   recordsLine: (bestWave: number, wins: number, plays: number, bestLives: number) =>
     `최고 웨이브 ${bestWave} · 승리 ${wins}/${plays}판` + (wins > 0 ? ` · 최다 남은 라이프 ${bestLives}` : ''),
   resultLine: (waves: number, total: number, kills: number) => `클리어 웨이브 ${waves}/${total} · 처치 ${kills}`,
-  help: '1·2·3 타워 선택 · 클릭 건설 · 우클릭/Esc 취소 · Space 웨이브 · U 업그레이드 · S 판매 · F 배속 · P 일시정지 · M 소리',
+  help: '1·2·3 타워 선택 · 클릭 건설 · 우클릭/Esc 취소 · Space 웨이브 · U 업그레이드 · S 판매 · T 공격 대상 · F 배속 · P 일시정지 · M 소리',
   helpTouch: '타워 버튼 선택 → 칸을 탭해 미리보기 → 같은 칸을 한 번 더 탭해 건설 · 타워를 탭하면 업그레이드/판매',
   reasons: {
     'not enough gold': '골드가 부족합니다',

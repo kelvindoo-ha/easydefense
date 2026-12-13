@@ -9,8 +9,10 @@ import type {
   Projectile,
   Tower,
   TowerDef,
+  TargetingMode,
   Vec2,
 } from './types';
+import { TARGETING_MODES } from './types';
 
 const dist2 = (a: Vec2, b: Vec2) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
 const ok = (): CommandResult => ({ ok: true });
@@ -129,7 +131,17 @@ export class Game {
 
     this.state.gold -= def.cost;
     const id = this.state.nextId++;
-    this.state.towers.push({ id, defId, col, row, level: 0, cooldown: 0, totalSpent: def.cost });
+    this.state.towers.push({
+      id,
+      defId,
+      col,
+      row,
+      level: 0,
+      cooldown: 0,
+      totalSpent: def.cost,
+      targeting: 'first',
+      angle: -Math.PI / 2,
+    });
     this.emit({ type: 'towerPlaced', towerId: id, defId });
     return ok();
   }
@@ -178,6 +190,14 @@ export class Game {
     const next = this.config.waves[s.waveIndex];
     if (s.status !== 'wave' || !next) return 0;
     return Math.round(next.bonus * this.config.rules.earlyCallBonusRatio);
+  }
+
+  setTargeting(towerId: number, mode: TargetingMode): CommandResult {
+    const tower = this.state.towers.find((t) => t.id === towerId);
+    if (!tower) return fail('no such tower');
+    if (!TARGETING_MODES.includes(mode)) return fail(`unknown targeting: ${mode}`);
+    tower.targeting = mode;
+    return ok();
   }
 
   startWave(): CommandResult {
@@ -292,8 +312,9 @@ export class Game {
 
       const stats = this.towerStats(tower);
       const center = { x: tower.col + 0.5, y: tower.row + 0.5 };
-      const target = this.pickTarget(center, stats.range);
+      const target = this.pickTarget(center, stats.range, tower.targeting);
       if (!target) continue;
+      tower.angle = Math.atan2(target.pos.y - center.y, target.pos.x - center.x);
 
       const def = this.towerDef(tower.defId);
       s.projectiles.push({
@@ -312,13 +333,23 @@ export class Game {
     }
   }
 
-  /** 기본 타게팅: 사거리 안에서 경로상 가장 앞선 적 ("first") */
-  private pickTarget(from: Vec2, range: number): Enemy | undefined {
+  /**
+   * 사거리 안의 적 중 타게팅 규칙에 맞는 하나.
+   * first: 경로상 가장 앞, last: 가장 뒤, strong: 현재 체력 최대, close: 타워에서 가장 가까움
+   */
+  private pickTarget(from: Vec2, range: number, mode: TargetingMode): Enemy | undefined {
     const r2 = range * range;
     let best: Enemy | undefined;
+    let bestScore = -Infinity;
     for (const e of this.state.enemies) {
-      if (dist2(from, e.pos) > r2) continue;
-      if (!best || e.dist > best.dist) best = e;
+      const d2 = dist2(from, e.pos);
+      if (d2 > r2) continue;
+      const score =
+        mode === 'first' ? e.dist : mode === 'last' ? -e.dist : mode === 'strong' ? e.hp * 1e4 + e.dist : -d2;
+      if (score > bestScore) {
+        best = e;
+        bestScore = score;
+      }
     }
     return best;
   }
