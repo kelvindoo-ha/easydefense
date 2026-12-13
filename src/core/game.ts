@@ -263,7 +263,7 @@ export class Game {
     while (s.spawnQueue.length > 0 && s.spawnQueue[0]!.at <= s.time) {
       const entry = s.spawnQueue.shift()!;
       const def = this.enemyDef(entry.enemy);
-      const hp = Math.round(def.hp * entry.hpMul);
+      const hp = Math.round(def.hp * entry.hpMul * (this.config.map.hpMul ?? 1));
       s.enemies.push({
         id: s.nextId++,
         defId: def.id,

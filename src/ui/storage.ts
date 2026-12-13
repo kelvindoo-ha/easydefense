@@ -4,7 +4,9 @@ const PREFIX = 'ed:';
 export function load<T>(key: string, fallback: T): T {
   try {
     const raw = localStorage.getItem(PREFIX + key);
-    return raw === null ? fallback : { ...fallback, ...(JSON.parse(raw) as T) };
+    if (raw === null) return fallback;
+    const parsed = JSON.parse(raw) as T;
+    return fallback !== null && typeof fallback === 'object' ? { ...fallback, ...parsed } : parsed;
   } catch {
     return fallback;
   }

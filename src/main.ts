@@ -1,5 +1,5 @@
 import './style.css';
-import { defaultConfig, validateConfig } from './core/config';
+import { configForMap, maps, validateConfig } from './core/config';
 import { Game } from './core/game';
 import { TARGETING_MODES, type CommandResult } from './core/types';
 import { Sfx } from './audio/sfx';
@@ -13,10 +13,14 @@ import { t } from './ui/strings';
 const STEP = 1 / 60;
 const SPEEDS = [1, 2, 3];
 
-const configErrors = validateConfig(defaultConfig);
-if (configErrors.length > 0) console.error('[ED] invalid config', configErrors);
+for (const m of maps) {
+  const errors = validateConfig(configForMap(m.id));
+  if (errors.length > 0) console.error(`[ED] invalid config (${m.id})`, errors);
+}
 
-let game = new Game(defaultConfig);
+const settings = load('settings', { map: maps[0]!.id });
+if (!maps.some((m) => m.id === settings.map)) settings.map = maps[0]!.id;
+let game = new Game(configForMap(settings.map));
 const canvas = document.getElementById('game') as HTMLCanvasElement;
 const renderer = new Renderer(canvas, game);
 const view: ViewState = { hoverTile: null, buildDefId: null, selectedTowerId: null };
@@ -51,13 +55,12 @@ const hud = new Hud({
     if (view.selectedTowerId === null) return;
     if (report(game.sellTower(view.selectedTowerId))) view.selectedTowerId = null;
   },
-  restart() {
-    game = new Game(defaultConfig);
-    renderer.setGame(game);
-    view.buildDefId = null;
-    view.selectedTowerId = null;
-    paused = false;
-    hud.setRecords(records);
+  restart: () => newGame(settings.map),
+  selectMap(mapId) {
+    if (mapId === settings.map) return;
+    settings.map = mapId;
+    save('settings', settings);
+    newGame(mapId);
   },
 });
 
@@ -147,8 +150,25 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
-let records = load<Records>('records', emptyRecords);
+const recordsKey = (mapId: string) => `records:${mapId}`;
+// v0.1 의 맵 구분 없는 기록(ed:records)은 첫 맵 기록으로 옮긴다
+const legacy = load<Records | null>('records', null);
+if (legacy && load<Records | null>(recordsKey(maps[0]!.id), null) === null) {
+  save(recordsKey(maps[0]!.id), legacy);
+}
+let records = load<Records>(recordsKey(settings.map), emptyRecords);
 hud.setRecords(records);
+
+function newGame(mapId: string) {
+  game = new Game(configForMap(mapId));
+  renderer.setGame(game);
+  view.buildDefId = null;
+  view.selectedTowerId = null;
+  view.hoverTile = null;
+  paused = false;
+  records = load<Records>(recordsKey(mapId), emptyRecords);
+  hud.setRecords(records);
+}
 
 // 첫 방문 안내 (닫을 때까지 일시정지)
 if (!load('intro', { seen: false }).seen) {
@@ -167,7 +187,7 @@ function recordResult() {
     lives: s.lives,
   });
   records = next;
-  save('records', records);
+  save(recordsKey(settings.map), records);
   hud.setRecords(records, newBest);
 }
 

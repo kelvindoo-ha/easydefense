@@ -31,7 +31,7 @@ src/
     path.ts    경로 계산
     config.ts  JSON 로드 + validateConfig()
     bot.ts     밸런스 검증용 자동 플레이 봇
-  data/      밸런스·콘텐츠 JSON (towers / enemies / waves / map01 / game)
+  data/      밸런스·콘텐츠 JSON (towers / enemies / waves / mapNN / game)
   render/    Canvas 그리기. 게임 상태를 읽기만 한다
   ui/        DOM HUD, 문자열(strings.ts)
   main.ts    입력 → 커맨드, 고정 스텝 루프
@@ -51,6 +51,7 @@ tests/       Vitest (core + balance)
 - 새 타워·적·웨이브는 **코드 수정 없이 `src/data/*.json` 편집**으로 끝나는 게 원칙이다.
   - 새 필드가 필요하면: `types.ts` 타입 → `config.ts` 검증 → `game.ts` 로직 → 테스트 순서로 추가.
 - 웨이브 난이도는 `waves.json` 의 `hpMul`(체력 배수)·`count`·`interval` 로 조절한다.
+- 새 맵: `src/data/mapNN.json` 추가 → `src/core/config.ts` 의 `maps` 배열에 등록 → `npm run sim` 으로 맵 `hpMul` 조정 (경로가 길면 높게, 짧으면 낮게).
 - 밸런스를 바꾸면 `npm run sim` 결과(웨이브별 라이프/골드 표)를 PR 설명에 붙인다.
 - `tests/balance.test.ts` 기준: **기준 봇이 클리어하되, 무손실 클리어는 아니어야** 한다. 깨지면 의도된 변경인지 판단하고 기준/데이터를 조정한다.
 

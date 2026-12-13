@@ -73,6 +73,8 @@ export interface MapDef {
   path: TilePos[];
   /** 건설 불가 장식 타일 */
   blocked?: TilePos[];
+  /** 맵 난이도 보정: 모든 적 체력 배수 (기본 1). 경로가 길면 높이고 짧으면 낮춘다 */
+  hpMul?: number;
 }
 
 export interface GameRules {

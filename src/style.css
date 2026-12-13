@@ -118,3 +118,9 @@ button, #game { touch-action: manipulation; -webkit-tap-highlight-color: transpa
 #intro h2 { margin: 0 0 10px; color: var(--accent); }
 #intro ul { margin: 0 0 16px; padding-left: 18px; line-height: 1.6; font-size: 14px; }
 #inspector .up { color: #86efac; font-size: 12px; }
+
+.map-list { display: flex; flex-direction: column; gap: 4px; }
+.map-list button { text-align: left; }
+.map-list button.on { background: #164e63; border-color: var(--accent); }
+#maps p { margin: 6px 0 0; }
+@media (max-width: 860px) { .map-list { flex-direction: row; } .map-list button { flex: 1; text-align: center; } }

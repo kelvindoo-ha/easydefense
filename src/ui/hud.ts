@@ -1,3 +1,4 @@
+import { maps } from '../core/config';
 import type { Game } from '../core/game';
 import { TARGETING_MODES, type TargetingMode } from '../core/types';
 import type { ViewState } from '../render/renderer';
@@ -15,6 +16,7 @@ export interface HudActions {
   sellSelected(): void;
   setTargeting(mode: TargetingMode): void;
   restart(): void;
+  selectMap(mapId: string): void;
 }
 
 const $ = <T extends HTMLElement>(id: string) => {
@@ -40,6 +42,7 @@ export class Hud {
   private readonly nextWave = $('next-wave');
   private readonly overlay = $('overlay');
   private readonly recordsEl = $('records');
+  private readonly mapsEl = $('maps');
   private records: Records | null = null;
   private newBest = false;
   private readonly toastEl = $('toast');
@@ -69,6 +72,10 @@ export class Hud {
       const action = el?.dataset.action;
       if (action === 'upgrade') actions.upgradeSelected();
       if (action === 'sell') actions.sellSelected();
+    });
+    this.mapsEl.addEventListener('click', (e) => {
+      const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-map]');
+      if (btn?.dataset.map && !btn.disabled) actions.selectMap(btn.dataset.map);
     });
     this.overlay.addEventListener('click', (e) => {
       if ((e.target as HTMLElement).closest('[data-action="restart"]')) actions.restart();
@@ -203,6 +210,19 @@ export class Hud {
             (m) => `<button data-targeting="${m}" class="${m === tower.targeting ? 'on' : ''}">${t.targetingModes[m]}</button>`,
           ).join('')}</div>
         </div>`;
+    });
+
+    // 맵 선택: 첫 웨이브 전이거나 게임이 끝났을 때만 바꿀 수 있다
+    const canChangeMap = (s.status === 'building' && s.waveIndex === 0) || game.isOver;
+    this.patch('maps', `${game.config.map.id}|${canChangeMap}`, () => {
+      this.mapsEl.innerHTML = `<h3>${t.maps}</h3>
+        <div class="map-list">${maps
+          .map(
+            (m) => `<button data-map="${m.id}" class="${m.id === game.config.map.id ? 'on' : ''}"
+              ${canChangeMap ? '' : 'disabled'}>${m.name}</button>`,
+          )
+          .join('')}</div>
+        ${canChangeMap ? '' : `<p class="muted">${t.mapLocked}</p>`}`;
     });
 
     const next = game.config.waves[s.waveIndex];
