@@ -71,7 +71,7 @@ export function runBot(config: GameConfig, dt = 1 / 30): BotResult {
 
   return {
     status: s.status,
-    wavesCleared: s.waveIndex,
+    wavesCleared: s.stats.wavesCleared,
     lives: s.lives,
     gold: s.gold,
     towers: s.towers.length,

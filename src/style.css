@@ -23,6 +23,7 @@ button {
 button:hover:not(:disabled) { border-color: var(--accent); }
 button:disabled { opacity: 0.45; cursor: not-allowed; }
 button.primary { background: #0e7490; border-color: #0891b2; font-weight: 600; }
+button.primary.early { background: #a16207; border-color: #ca8a04; }
 button.ghost { background: transparent; }
 button.danger { color: var(--danger); }
 kbd { font-size: 11px; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }

@@ -99,8 +99,7 @@ export class Hud {
   update(game: Game, view: ViewState, speed: number, paused: boolean, muted: boolean) {
     const s = game.state;
     const total = game.totalWaves;
-    const inWave = s.status === 'wave' || s.status === 'lost';
-    const shownWave = Math.min(s.waveIndex + (inWave ? 1 : 0), total);
+    const shownWave = s.waveIndex;
 
     this.patch('gold', String(s.gold), () => (this.gold.textContent = `${t.gold} ${s.gold}`));
     this.patch('lives', String(s.lives), () => (this.lives.textContent = `${t.lives} ${s.lives}`));
@@ -117,9 +116,17 @@ export class Hud {
       this.pauseBtn.title = paused ? t.resume : t.pause;
       this.pauseBtn.setAttribute('aria-label', this.pauseBtn.title);
     });
-    this.patch('start', s.status, () => {
-      this.startBtn.disabled = s.status !== 'building';
-      this.startBtn.textContent = s.status === 'wave' ? t.waveRunning : (this.coarse ? t.startWave : `${t.startWave} (Space)`);
+    const canCall = game.canCallWave();
+    const earlyBonus = game.earlyCallBonus();
+    this.patch('start', `${s.status}|${canCall}|${earlyBonus}`, () => {
+      this.startBtn.disabled = !canCall;
+      const hotkey = this.coarse ? '' : ' (Space)';
+      if (s.status === 'wave') {
+        this.startBtn.textContent = canCall ? `${t.callEarly(earlyBonus)}${hotkey}` : t.waveRunning;
+      } else {
+        this.startBtn.textContent = `${t.startWave}${hotkey}`;
+      }
+      this.startBtn.classList.toggle('early', s.status === 'wave' && canCall);
     });
 
     this.patch('shop', `${view.buildDefId}|${s.gold}`, () => {
@@ -176,8 +183,7 @@ export class Hud {
           return `<li><span class="dot" style="background:${e.color}"></span>${e.name} × ${n}</li>`;
         })
         .join('');
-      const label = s.status === 'wave' ? t.wave : t.nextWave;
-      this.nextWave.innerHTML = `<h3>${label} ${s.waveIndex + 1}</h3><ul>${items}</ul>`;
+      this.nextWave.innerHTML = `<h3>${t.nextWave} ${s.waveIndex + 1}</h3><ul>${items}</ul>`;
     });
 
     this.patch('overlay', s.status, () => {
@@ -186,7 +192,7 @@ export class Hud {
       if (!over) return;
       this.overlay.innerHTML = `<div class="panel ${s.status}">
         <h2>${s.status === 'won' ? t.won : t.lost}</h2>
-        <p>${t.resultLine(s.waveIndex, total, s.stats.kills)}</p>
+        <p>${t.resultLine(s.stats.wavesCleared, total, s.stats.kills)}</p>
         ${this.newBest ? `<p class="new-best">${t.newBest}</p>` : ''}
         ${this.records ? `<p class="muted">${t.recordsLine(this.records.bestWave, this.records.wins, this.records.plays, this.records.bestLives)}</p>` : ''}
         <button data-action="restart">${t.restart}</button>

@@ -5,6 +5,7 @@ export const t = {
   wave: '웨이브',
   startWave: '웨이브 시작',
   waveRunning: '진행 중…',
+  callEarly: (bonus: number) => `다음 웨이브 +${bonus}G`,
   pause: '일시정지',
   resume: '계속',
   soundOn: '소리 켬',
@@ -39,5 +40,6 @@ export const t = {
     occupied: '이미 타워가 있습니다',
     'out of bounds': '맵 밖입니다',
     'max level': '이미 최대 레벨입니다',
+    'wave still spawning': '적이 모두 나온 뒤에 부를 수 있습니다',
   } as Record<string, string>,
 };

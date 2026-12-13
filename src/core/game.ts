@@ -48,13 +48,14 @@ export class Game {
       gold: config.rules.startGold,
       lives: config.rules.startLives,
       waveIndex: 0,
+      activeWaves: [],
       enemies: [],
       towers: [],
       projectiles: [],
       spawnQueue: [],
       events: [],
       nextId: 1,
-      stats: { kills: 0, leaks: 0, goldEarned: 0 },
+      stats: { kills: 0, leaks: 0, goldEarned: 0, wavesCleared: 0 },
     };
   }
 
@@ -160,24 +161,54 @@ export class Game {
     return ok();
   }
 
-  startWave(): CommandResult {
-    if (this.state.status !== 'building') return fail(`cannot start wave while ${this.state.status}`);
-    const wave = this.config.waves[this.state.waveIndex];
-    if (!wave) return fail('no more waves');
+  /**
+   * 다음 웨이브를 부를 수 있는지. 건설 단계이거나,
+   * 진행 중인 웨이브의 적이 모두 등장한 뒤라면 조기 호출 가능.
+   */
+  canCallWave(): boolean {
+    const s = this.state;
+    if (s.waveIndex >= this.config.waves.length) return false;
+    if (s.status === 'building') return true;
+    return s.status === 'wave' && s.spawnQueue.length === 0;
+  }
 
-    const queue = this.state.spawnQueue;
+  /** 지금 부르면 받을 조기 호출 보너스 (건설 단계면 0) */
+  earlyCallBonus(): number {
+    const s = this.state;
+    const next = this.config.waves[s.waveIndex];
+    if (s.status !== 'wave' || !next) return 0;
+    return Math.round(next.bonus * this.config.rules.earlyCallBonusRatio);
+  }
+
+  startWave(): CommandResult {
+    const s = this.state;
+    if (this.isOver) return fail('game over');
+    const index = s.waveIndex;
+    const wave = this.config.waves[index];
+    if (!wave) return fail('no more waves');
+    if (!this.canCallWave()) return fail('wave still spawning');
+
+    const earlyBonus = this.earlyCallBonus();
+    s.gold += earlyBonus;
+    s.stats.goldEarned += earlyBonus;
+
+    let count = 0;
     for (const g of wave.groups) {
       for (let i = 0; i < g.count; i++) {
-        queue.push({
-          at: this.state.time + (g.delay ?? 0) + i * g.interval,
+        s.spawnQueue.push({
+          at: s.time + (g.delay ?? 0) + i * g.interval,
           enemy: g.enemy,
           hpMul: wave.hpMul ?? 1,
+          wave: index,
         });
+        count++;
       }
     }
-    queue.sort((a, b) => a.at - b.at);
-    this.state.status = 'wave';
-    this.emit({ type: 'waveStarted', wave: this.state.waveIndex + 1 });
+    s.spawnQueue.sort((a, b) => a.at - b.at);
+    s.activeWaves.push({ index, remaining: count });
+    s.waveIndex++;
+    s.status = 'wave';
+    this.emit({ type: 'waveStarted', wave: index + 1, earlyBonus });
     return ok();
   }
 
@@ -216,6 +247,7 @@ export class Game {
       s.enemies.push({
         id: s.nextId++,
         defId: def.id,
+        wave: entry.wave,
         hp,
         maxHp: hp,
         dist: 0,
@@ -236,6 +268,7 @@ export class Game {
       if (e.dist >= this.path.length) {
         s.lives -= def.leakDamage;
         s.stats.leaks++;
+        this.resolveEnemy(e);
         this.emit({ type: 'enemyLeaked', enemyId: e.id, defId: e.defId, damage: def.leakDamage });
         continue;
       }
@@ -339,22 +372,33 @@ export class Game {
       const def = this.enemyDef(e.defId);
       s.gold += def.reward;
       s.stats.kills++;
+      this.resolveEnemy(e);
       s.stats.goldEarned += def.reward;
       this.emit({ type: 'enemyKilled', enemyId: e.id, defId: e.defId, reward: def.reward, pos: { ...e.pos } });
     }
   }
 
+  /** 적이 처치되거나 누수되어 웨이브에서 빠짐 */
+  private resolveEnemy(e: Enemy) {
+    const active = this.state.activeWaves.find((w) => w.index === e.wave);
+    if (active) active.remaining--;
+  }
+
   private checkWaveEnd() {
     const s = this.state;
-    if (s.status !== 'wave' || s.spawnQueue.length > 0 || s.enemies.length > 0) return;
+    if (s.status !== 'wave') return;
 
-    const wave = this.config.waves[s.waveIndex]!;
-    s.gold += wave.bonus;
-    s.stats.goldEarned += wave.bonus;
-    this.emit({ type: 'waveCleared', wave: s.waveIndex + 1, bonus: wave.bonus });
-    s.waveIndex++;
+    for (const w of s.activeWaves.filter((x) => x.remaining <= 0)) {
+      const bonus = this.config.waves[w.index]!.bonus;
+      s.gold += bonus;
+      s.stats.goldEarned += bonus;
+      s.stats.wavesCleared++;
+      this.emit({ type: 'waveCleared', wave: w.index + 1, bonus });
+    }
+    s.activeWaves = s.activeWaves.filter((x) => x.remaining > 0);
+    if (s.activeWaves.length > 0 || s.spawnQueue.length > 0) return;
+
     s.projectiles = [];
-
     if (s.waveIndex >= this.config.waves.length) {
       s.status = 'won';
       this.emit({ type: 'gameWon' });
