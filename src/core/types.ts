@@ -95,6 +95,10 @@ export interface GameConfig {
 
 export type GameStatus = 'building' | 'wave' | 'won' | 'lost';
 
+/** 타워 타게팅 규칙 */
+export const TARGETING_MODES = ['first', 'last', 'strong', 'close'] as const;
+export type TargetingMode = (typeof TARGETING_MODES)[number];
+
 export interface Enemy {
   id: number;
   defId: string;
@@ -118,6 +122,9 @@ export interface Tower {
   level: number;
   cooldown: number;
   totalSpent: number;
+  targeting: TargetingMode;
+  /** 마지막 조준 각도 (라디안, 렌더링용) */
+  angle: number;
 }
 
 export interface Projectile {

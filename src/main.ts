@@ -1,7 +1,7 @@
 import './style.css';
 import { defaultConfig, validateConfig } from './core/config';
 import { Game } from './core/game';
-import type { CommandResult } from './core/types';
+import { TARGETING_MODES, type CommandResult } from './core/types';
 import { Sfx } from './audio/sfx';
 import { Renderer, type ViewState } from './render/renderer';
 import { Hud } from './ui/hud';
@@ -43,6 +43,9 @@ const hud = new Hud({
   toggleMute: () => sfx.toggleMute(),
   upgradeSelected() {
     if (view.selectedTowerId !== null) report(game.upgradeTower(view.selectedTowerId));
+  },
+  setTargeting(mode) {
+    if (view.selectedTowerId !== null) report(game.setTargeting(view.selectedTowerId, mode));
   },
   sellSelected() {
     if (view.selectedTowerId === null) return;
@@ -125,6 +128,13 @@ window.addEventListener('keydown', (e) => {
     case 's':
       if (view.selectedTowerId !== null && report(game.sellTower(view.selectedTowerId))) view.selectedTowerId = null;
       break;
+    case 't': {
+      const tower = game.state.towers.find((x) => x.id === view.selectedTowerId);
+      if (!tower) break;
+      const next = TARGETING_MODES[(TARGETING_MODES.indexOf(tower.targeting) + 1) % TARGETING_MODES.length]!;
+      report(game.setTargeting(tower.id, next));
+      break;
+    }
     case 'f':
       speedIndex = (speedIndex + 1) % SPEEDS.length;
       break;
