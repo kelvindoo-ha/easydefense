@@ -22,7 +22,7 @@
 |---|---|---|---|
 | 6 | 맵 선택 화면 + 맵 2개 추가 | `src/data/map02.json`… , `ui` | 맵 선택 후 시작, 각 맵 봇 밸런스 테스트 통과 ✅ 완료 |
 | 7 | 타워 타게팅 모드 (first/last/strong) | `game.ts`, `types.ts`, `hud.ts` | 인스펙터에서 변경, 테스트 포함 ✅ 완료 |
-| 8 | 신규 타워 1종 (예: 체인 라이트닝) | `towers.json`, `game.ts` | 데이터 + 로직 + 테스트 + sim 표 |
+| 8 | 신규 타워 1종 (예: 체인 라이트닝) | `towers.json`, `game.ts` | 데이터 + 로직 + 테스트 + sim 표 ✅ 완료 (Tesla) |
 | 9 | 무한 모드 | `game.ts`, `config.ts` | 10웨이브 이후 자동 생성 웨이브, hpMul 점진 증가 |
 | 10 | 다국어 (ko/en) | `src/ui/strings.ts` | 브라우저 언어 감지 + 토글 |
 

@@ -39,6 +39,9 @@ export function validateConfig(cfg: GameConfig): string[] {
     if (t.fireRate <= 0) err(`tower ${t.id}: fireRate must be > 0`);
     if (t.projectileSpeed <= 0) err(`tower ${t.id}: projectileSpeed must be > 0`);
     if (t.slow && (t.slow.factor <= 0 || t.slow.factor >= 1)) err(`tower ${t.id}: slow.factor must be in (0,1)`);
+    if (t.chain && (t.chain.jumps < 1 || t.chain.range <= 0 || t.chain.falloff <= 0 || t.chain.falloff > 1))
+      err(`tower ${t.id}: chain needs jumps >= 1, range > 0, falloff in (0,1]`);
+    if (t.chain && t.splashRadius) err(`tower ${t.id}: chain and splashRadius cannot be combined`);
     t.upgrades.forEach((u, i) => {
       if (u.cost <= 0) err(`tower ${t.id} upgrade ${i}: cost must be > 0`);
     });

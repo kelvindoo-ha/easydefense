@@ -100,8 +100,10 @@ button, #game { touch-action: manipulation; -webkit-tap-highlight-color: transpa
   .stat { font-size: 13px; padding: 3px 10px; }
   .controls { margin-left: auto; }
   .controls button { padding: 6px 10px; }
-  #shop-list { flex-direction: row; }
-  .tower-btn { flex: 1; grid-template-columns: 14px 1fr; grid-template-rows: auto auto; padding: 8px; }
+  #shop-list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+  .tower-btn { min-width: 0; grid-template-columns: 12px minmax(0, 1fr); grid-template-rows: auto auto; gap: 2px 6px; padding: 6px; font-size: 13px; }
+  .tower-btn .name { overflow: hidden; text-overflow: ellipsis; }
+  .tower-btn .swatch { width: 12px; height: 12px; }
   .tower-btn .name small { display: none; }
   .tower-btn .cost { grid-column: 2; }
   button { min-height: 40px; }
@@ -123,4 +125,7 @@ button, #game { touch-action: manipulation; -webkit-tap-highlight-color: transpa
 .map-list button { text-align: left; }
 .map-list button.on { background: #164e63; border-color: var(--accent); }
 #maps p { margin: 6px 0 0; }
-@media (max-width: 860px) { .map-list { flex-direction: row; } .map-list button { flex: 1; text-align: center; } }
+@media (max-width: 860px) {
+  .map-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .map-list button { min-width: 0; text-align: center; white-space: normal; font-size: 13px; line-height: 1.2; }
+}

@@ -212,6 +212,28 @@ describe('simulation', () => {
     expect(g.setTargeting(g.state.towers[0]!.id, 'random').ok).toBe(false);
   });
 
+  it('tesla chains to nearby enemies with falloff', () => {
+    const g = new Game(
+      tinyConfig({
+        rules: { startGold: 500, startLives: 5, sellRefundRatio: 0.5, earlyCallBonusRatio: 0.5 },
+        waves: [{ bonus: 0, groups: [{ enemy: 'tank', count: 3, interval: 0.5 }] }],
+      }),
+    );
+    g.startWave();
+    runUntil(g, () => g.state.enemies.length === 3 && g.state.enemies[2]!.dist > 0.6);
+    g.placeTower('tesla', 2, 0);
+    let chain: Extract<ReturnType<Game['drainEvents']>[number], { type: 'chainHit' }> | undefined;
+    runUntil(g, () => {
+      chain ??= g.drainEvents().find((e) => e.type === 'chainHit') as typeof chain;
+      return chain !== undefined || g.state.status !== 'wave';
+    });
+    expect(chain?.points).toHaveLength(3); // 첫 목표 + 2번 연쇄 (적이 3마리뿐)
+    const hp = g.state.enemies.map((e) => e.maxHp - e.hp).sort((a, b) => b - a);
+    expect(hp[0]).toBeCloseTo(18);
+    expect(hp[1]).toBeCloseTo(18 * 0.7);
+    expect(hp[2]).toBeCloseTo(18 * 0.7 * 0.7);
+  });
+
   it('is deterministic', () => {
     const play = () => {
       const g = new Game(defaultConfig);

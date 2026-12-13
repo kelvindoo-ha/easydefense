@@ -327,6 +327,7 @@ export class Game {
         damage: stats.damage,
         splashRadius: def.splashRadius ?? 0,
         slow: def.slow,
+        chain: def.chain,
       });
       tower.cooldown = 1 / stats.fireRate;
       this.emit({ type: 'towerFired', towerId: tower.id, defId: tower.defId });
@@ -384,12 +385,43 @@ export class Game {
           if (dist2(e.pos, p.aim) <= reach * reach) this.applyHit(e, p);
         }
       } else if (target && target.hp > 0) {
+        const struckPos = { ...target.pos };
         this.applyHit(target, p);
+        if (p.chain) this.chainFrom(target, struckPos, p);
       }
     }
 
     s.projectiles = flying;
     s.enemies = s.enemies.filter((e) => e.hp > 0);
+  }
+
+  /** 연쇄: 직전 목표에서 가장 가까운, 아직 맞지 않은 적에게 차례로 튄다 */
+  private chainFrom(first: Enemy, firstPos: Vec2, p: Projectile) {
+    const chain = p.chain!;
+    const hit = new Set<number>([first.id]);
+    const points: Vec2[] = [firstPos];
+    let from = firstPos;
+    let damage = p.damage;
+    const r2 = chain.range * chain.range;
+    for (let i = 0; i < chain.jumps; i++) {
+      let next: Enemy | undefined;
+      let best = Infinity;
+      for (const e of this.state.enemies) {
+        if (e.hp <= 0 || hit.has(e.id)) continue;
+        const d2 = dist2(from, e.pos);
+        if (d2 <= r2 && d2 < best) {
+          best = d2;
+          next = e;
+        }
+      }
+      if (!next) break;
+      damage *= chain.falloff;
+      hit.add(next.id);
+      from = { ...next.pos };
+      points.push(from);
+      this.applyHit(next, { ...p, damage });
+    }
+    if (points.length > 1) this.emit({ type: 'chainHit', towerId: p.towerId, points });
   }
 
   private applyHit(e: Enemy, p: Projectile) {
