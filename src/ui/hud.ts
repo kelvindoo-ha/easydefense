@@ -165,7 +165,7 @@ export class Hud {
       this.shop.innerHTML = game.config.towers
         .map((def) => {
           const cls = [def.id === view.buildDefId ? 'active' : '', s.gold < def.cost ? 'poor' : ''].join(' ');
-          const extra = def.splashRadius ? ` · ${t.splash}` : def.slow ? ` · ${t.slow}` : '';
+          const extra = def.splashRadius ? ` · ${t.splash}` : def.slow ? ` · ${t.slow}` : def.chain ? ` · ${t.chain}` : '';
           return `<button class="tower-btn ${cls}" data-tower="${def.id}">
             <span class="swatch" style="background:${def.color}"></span>
             <span class="name">${def.name}<small>${extra}</small></span>

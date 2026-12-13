@@ -34,7 +34,7 @@ function rankSpots(game: Game, range: number): [number, number][] {
   return spots.map((s) => [s.c, s.r]);
 }
 
-export function runBot(config: GameConfig, dt = 1 / 30): BotResult {
+export function runBot(config: GameConfig, dt = 1 / 30, buildOrder: readonly string[] = BUILD_ORDER): BotResult {
   const game = new Game(config);
   const s = game.state;
   const perWave: BotResult['perWave'] = [];
@@ -43,7 +43,7 @@ export function runBot(config: GameConfig, dt = 1 / 30): BotResult {
   while (!game.isOver) {
     // 건설 단계: 돈이 되는 한 짓거나 업그레이드
     for (let guard = 0; guard < 50; guard++) {
-      const nextId = BUILD_ORDER[built % BUILD_ORDER.length]!;
+      const nextId = buildOrder[built % buildOrder.length]!;
       const nextDef = game.towerDef(nextId);
       const wantMore = s.towers.length < 4 + s.waveIndex;
       if (wantMore && s.gold >= nextDef.cost) {

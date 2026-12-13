@@ -30,8 +30,16 @@ export interface TowerDef {
   splashRadius?: number;
   /** 있으면 감속: factor 배로 속도 감소, duration 초 */
   slow?: { factor: number; duration: number };
+  /** 있으면 연쇄 공격: 명중 후 jumps 번 근처(range 타일) 적에게 튀며, 매번 피해 × falloff */
+  chain?: ChainDef;
   color: string;
   upgrades: TowerUpgrade[];
+}
+
+export interface ChainDef {
+  jumps: number;
+  range: number;
+  falloff: number;
 }
 
 export interface EnemyDef {
@@ -140,6 +148,7 @@ export interface Projectile {
   damage: number;
   splashRadius: number;
   slow?: { factor: number; duration: number };
+  chain?: ChainDef;
 }
 
 export interface SpawnEntry {
@@ -165,6 +174,7 @@ export type GameEvent =
   | { type: 'towerUpgraded'; towerId: number; defId: string; level: number }
   | { type: 'towerSold'; towerId: number; defId: string; refund: number }
   | { type: 'projectileHit'; pos: Vec2; splashRadius: number }
+  | { type: 'chainHit'; towerId: number; points: Vec2[] }
   | { type: 'waveStarted'; wave: number; earlyBonus: number }
   | { type: 'waveCleared'; wave: number; bonus: number }
   | { type: 'gameWon' }

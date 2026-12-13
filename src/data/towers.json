@@ -45,5 +45,21 @@
       { "cost": 60, "damageMul": 1.4, "rangeMul": 1.15 },
       { "cost": 100, "damageMul": 1.4, "rangeMul": 1.15 }
     ]
+  },
+  {
+    "id": "tesla",
+    "name": "Tesla",
+    "hotkey": "4",
+    "cost": 110,
+    "range": 2.3,
+    "fireRate": 0.8,
+    "damage": 18,
+    "projectileSpeed": 20,
+    "chain": { "jumps": 3, "range": 1.6, "falloff": 0.7 },
+    "color": "#5eead4",
+    "upgrades": [
+      { "cost": 90, "damageMul": 1.4, "rangeMul": 1.05 },
+      { "cost": 150, "damageMul": 1.5, "rangeMul": 1.05 }
+    ]
   }
 ]

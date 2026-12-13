@@ -13,7 +13,8 @@ export interface ViewState {
 }
 
 interface Effect {
-  kind: 'text' | 'ring' | 'burst' | 'flash' | 'banner';
+  kind: 'text' | 'ring' | 'burst' | 'flash' | 'banner' | 'bolt';
+  points?: { x: number; y: number }[];
   x: number;
   y: number;
   text?: string;
@@ -105,6 +106,11 @@ export class Renderer {
         this.banner(`${t.wave} ${e.wave}${extra}`, '#e5ece8');
       } else if (e.type === 'waveCleared') {
         this.banner(t.waveClearedBanner(e.wave, e.bonus), '#fde68a');
+      } else if (e.type === 'chainHit') {
+        const tower = this.game.state.towers.find((x) => x.id === e.towerId);
+        const color = tower ? this.game.towerDef(tower.defId).color : '#ffffff';
+        const pts = e.points.map((p) => ({ x: p.x * TILE, y: p.y * TILE }));
+        this.effects.push({ kind: 'bolt', x: 0, y: 0, points: pts, color, ttl: 0.18, maxTtl: 0.18 });
       } else if (e.type === 'enemyLeaked') {
         this.effects.push({ kind: 'flash', x: 0, y: 0, color: '#ef4444', ttl: 0.4, maxTtl: 0.4 });
       } else if (e.type === 'projectileHit' && e.splashRadius > 0) {
@@ -286,6 +292,23 @@ export class Renderer {
         ctx.textBaseline = 'middle';
         ctx.fillText(fx.text, cx, cy);
         ctx.textBaseline = 'alphabetic';
+      } else if (fx.kind === 'bolt' && fx.points) {
+        ctx.strokeStyle = fx.color;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        fx.points.forEach((pt, i) => {
+          if (i === 0) {
+            ctx.moveTo(pt.x, pt.y);
+            return;
+          }
+          // 지그재그 번개: 구간 중간점을 살짝 비튼다 (결정적 오프셋)
+          const prev = fx.points![i - 1]!;
+          const mx = (prev.x + pt.x) / 2 + ((i * 7) % 5) - 2;
+          const my = (prev.y + pt.y) / 2 + ((i * 11) % 7) - 3;
+          ctx.lineTo(mx, my);
+          ctx.lineTo(pt.x, pt.y);
+        });
+        ctx.stroke();
       } else if (fx.kind === 'flash') {
         ctx.strokeStyle = fx.color;
         ctx.lineWidth = 10;

@@ -18,7 +18,7 @@ interface Tone {
 }
 
 /** 같은 소리가 너무 촘촘하면 시끄러우므로 최소 간격(초) */
-const MIN_GAP: Record<string, number> = { arrow: 0.05, cannon: 0.08, frost: 0.06, kill: 0.03, hit: 0.06 };
+const MIN_GAP: Record<string, number> = { tesla: 0.06, arrow: 0.05, cannon: 0.08, frost: 0.06, kill: 0.03, hit: 0.06 };
 
 const SOUNDS: Record<string, Tone[]> = {
   arrow: [{ wave: 'triangle', from: 900, to: 650, dur: 0.05, gain: 0.05 }],
@@ -27,6 +27,10 @@ const SOUNDS: Record<string, Tone[]> = {
     { wave: 'square', from: 70, to: 40, dur: 0.08, gain: 0.04 },
   ],
   frost: [{ wave: 'sine', from: 1300, to: 1700, dur: 0.09, gain: 0.04 }],
+  tesla: [
+    { wave: 'sawtooth', from: 1800, to: 600, dur: 0.07, gain: 0.03 },
+    { wave: 'square', from: 2400, to: 900, dur: 0.05, gain: 0.015, delay: 0.02 },
+  ],
   hit: [{ wave: 'sine', from: 90, to: 40, dur: 0.12, gain: 0.12 }],
   kill: [{ wave: 'square', from: 420, to: 840, dur: 0.06, gain: 0.035 }],
   leak: [{ wave: 'sawtooth', from: 170, to: 90, dur: 0.28, gain: 0.08 }],
