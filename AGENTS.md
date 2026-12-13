@@ -3,6 +3,14 @@
 이 파일은 **모든 AI 코딩 에이전트(Codex, Claude Code 등)와 사람**이 공유하는 작업 규칙이다.
 Codex 는 이 파일을, Claude Code 는 `CLAUDE.md`(이 파일을 import)를 읽는다. 규칙은 여기 한 곳에서만 관리한다.
 
+## 저장소
+
+- GitHub: https://github.com/kelvindoo-ha/easydefense (공개, `main` 푸시 시 GitHub Pages 자동 배포)
+- 플레이: https://kelvindoo-ha.github.io/easydefense/
+- 자매 프로젝트: **백귀야행 · 마지막 등불** (Unity Android) — https://github.com/kelvindoo-ha/night-parade (비공개)
+  같은 협업 방식(카드 → 브랜치 → PR → 검사 → 머지)을 쓰지만 엔진이 달라 코드는 공유하지 않는다.
+  그쪽 규칙은 그 저장소의 AGENTS.md 를 따른다.
+
 ## 프로젝트 한 줄 요약
 
 브라우저에서 바로 실행되는 가벼운 타워 디펜스. Vite + TypeScript + Canvas 2D, 런타임 의존성 0개.
