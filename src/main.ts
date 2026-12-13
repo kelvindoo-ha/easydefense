@@ -5,6 +5,8 @@ import type { CommandResult } from './core/types';
 import { Sfx } from './audio/sfx';
 import { Renderer, type ViewState } from './render/renderer';
 import { Hud } from './ui/hud';
+import { applyResult, emptyRecords, type Records } from './ui/records';
+import { load, save } from './ui/storage';
 import { t } from './ui/strings';
 
 /** 시뮬레이션 고정 스텝 (결정성 보장) */
@@ -52,6 +54,7 @@ const hud = new Hud({
     view.buildDefId = null;
     view.selectedTowerId = null;
     paused = false;
+    hud.setRecords(records);
   },
 });
 
@@ -116,6 +119,21 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
+let records = load<Records>('records', emptyRecords);
+hud.setRecords(records);
+
+function recordResult() {
+  const s = game.state;
+  const { next, newBest } = applyResult(records, {
+    won: s.status === 'won',
+    wavesCleared: s.waveIndex,
+    lives: s.lives,
+  });
+  records = next;
+  save('records', records);
+  hud.setRecords(records, newBest);
+}
+
 // ── 메인 루프 (고정 스텝 + 가변 렌더) ─────────────────────────
 
 let last = performance.now();
@@ -136,6 +154,7 @@ function frame(now: number) {
   const events = game.drainEvents();
   renderer.pushEvents(events);
   sfx.handle(events);
+  if (events.some((e) => e.type === 'gameWon' || e.type === 'gameLost')) recordResult();
   renderer.draw(view, paused ? 0 : realDt);
   hud.update(game, view, SPEEDS[speedIndex]!, paused, sfx.muted);
   requestAnimationFrame(frame);
