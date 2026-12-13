@@ -1,5 +1,6 @@
 import type { Game } from '../core/game';
 import type { GameEvent, TilePos } from '../core/types';
+import { t } from '../ui/strings';
 
 /** 타일 1칸의 픽셀 크기. 화면 확대/축소는 CSS 가 담당한다. */
 export const TILE = 48;
@@ -12,7 +13,7 @@ export interface ViewState {
 }
 
 interface Effect {
-  kind: 'text' | 'ring' | 'burst' | 'flash';
+  kind: 'text' | 'ring' | 'burst' | 'flash' | 'banner';
   x: number;
   y: number;
   text?: string;
@@ -99,6 +100,11 @@ export class Renderer {
           ttl: 0.8,
           maxTtl: 0.8,
         });
+      } else if (e.type === 'waveStarted') {
+        const extra = e.earlyBonus > 0 ? `  +${e.earlyBonus}G` : '';
+        this.banner(`${t.wave} ${e.wave}${extra}`, '#e5ece8');
+      } else if (e.type === 'waveCleared') {
+        this.banner(t.waveClearedBanner(e.wave, e.bonus), '#fde68a');
       } else if (e.type === 'enemyLeaked') {
         this.effects.push({ kind: 'flash', x: 0, y: 0, color: '#ef4444', ttl: 0.4, maxTtl: 0.4 });
       } else if (e.type === 'projectileHit' && e.splashRadius > 0) {
@@ -113,6 +119,12 @@ export class Renderer {
         });
       }
     }
+  }
+
+  private banner(text: string, color: string) {
+    // 배너는 하나만: 새 배너가 오면 이전 배너 교체
+    this.effects = this.effects.filter((fx) => fx.kind !== 'banner');
+    this.effects.push({ kind: 'banner', x: 0, y: 0, text, color, ttl: 1.6, maxTtl: 1.6 });
   }
 
   draw(view: ViewState, realDt: number) {
@@ -261,6 +273,19 @@ export class Renderer {
           ctx.arc(fx.x + Math.cos(ang) * spread, fx.y + Math.sin(ang) * spread, 2.5 * a + 0.5, 0, Math.PI * 2);
           ctx.fill();
         }
+      } else if (fx.kind === 'banner' && fx.text) {
+        const life = 1 - a; // 0 → 1
+        ctx.globalAlpha = Math.min(1, life * 6, a * 3);
+        const cx = this.canvas.width / 2;
+        const cy = this.canvas.height / 2;
+        ctx.fillStyle = 'rgba(5, 10, 8, 0.55)';
+        ctx.fillRect(0, cy - 34, this.canvas.width, 68);
+        ctx.fillStyle = fx.color;
+        ctx.font = 'bold 34px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(fx.text, cx, cy);
+        ctx.textBaseline = 'alphabetic';
       } else if (fx.kind === 'flash') {
         ctx.strokeStyle = fx.color;
         ctx.lineWidth = 10;
