@@ -16,6 +16,7 @@ body { margin: 0; min-height: 100vh; }
 #app { max-width: 1120px; margin: 0 auto; padding: 12px 16px 24px; }
 
 button {
+  white-space: nowrap;
   font: inherit; color: var(--text); background: #22302b; border: 1px solid var(--line);
   border-radius: 8px; padding: 6px 12px; cursor: pointer;
 }
@@ -83,3 +84,24 @@ kbd { font-size: 11px; color: var(--muted); border: 1px solid var(--line); borde
 footer { margin-top: 12px; color: var(--muted); font-size: 12px; text-align: center; }
 #overlay .new-best { color: var(--gold); font-weight: 700; }
 #records p { margin: 0; }
+
+/* ── 터치/모바일 ─────────────────────────────── */
+button, #game { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+#game { user-select: none; -webkit-user-select: none; }
+@media (hover: none) {
+  kbd { display: none; }
+}
+@media (max-width: 860px) {
+  #app { padding: 8px 8px 20px; }
+  .topbar { gap: 8px; }
+  .brand { font-size: 16px; }
+  .stats { order: 3; flex-basis: 100%; gap: 6px; }
+  .stat { font-size: 13px; padding: 3px 10px; }
+  .controls { margin-left: auto; }
+  .controls button { padding: 6px 10px; }
+  #shop-list { flex-direction: row; }
+  .tower-btn { flex: 1; grid-template-columns: 14px 1fr; grid-template-rows: auto auto; padding: 8px; }
+  .tower-btn .name small { display: none; }
+  .tower-btn .cost { grid-column: 2; }
+  button { min-height: 40px; }
+}

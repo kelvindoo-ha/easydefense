@@ -43,13 +43,16 @@ export class Hud {
   private readonly toastEl = $('toast');
   private readonly keys = new Map<string, string>();
   private toastTimer = 0;
+  /** 터치 위주 기기 (단축키 안내 숨김) */
+  private readonly coarse = window.matchMedia('(hover: none)').matches;
 
   constructor(actions: HudActions) {
     this.startBtn.addEventListener('click', () => actions.startWave());
     this.speedBtn.addEventListener('click', () => actions.toggleSpeed());
     this.pauseBtn.addEventListener('click', () => actions.togglePause());
     this.muteBtn.addEventListener('click', () => actions.toggleMute());
-    $('help').textContent = t.help;
+    const coarse = this.coarse;
+    $('help').textContent = coarse ? t.helpTouch : t.help;
     $('shop-title').textContent = t.shop;
 
     // 이벤트 위임: 동적으로 다시 그려지는 버튼들
@@ -104,13 +107,19 @@ export class Hud {
     this.patch('wave', `${shownWave}/${total}`, () => (this.wave.textContent = `${t.wave} ${shownWave}/${total}`));
     this.patch('speed', String(speed), () => (this.speedBtn.textContent = `${speed}x`));
     this.patch('mute', String(muted), () => {
-      this.muteBtn.textContent = muted ? t.soundOff : t.soundOn;
+      this.muteBtn.textContent = muted ? '🔇' : '🔊';
+      this.muteBtn.title = muted ? t.soundOff : t.soundOn;
+      this.muteBtn.setAttribute('aria-label', this.muteBtn.title);
       this.muteBtn.setAttribute('aria-pressed', String(muted));
     });
-    this.patch('pause', String(paused), () => (this.pauseBtn.textContent = paused ? t.resume : t.pause));
+    this.patch('pause', String(paused), () => {
+      this.pauseBtn.textContent = paused ? '▶' : '⏸';
+      this.pauseBtn.title = paused ? t.resume : t.pause;
+      this.pauseBtn.setAttribute('aria-label', this.pauseBtn.title);
+    });
     this.patch('start', s.status, () => {
       this.startBtn.disabled = s.status !== 'building';
-      this.startBtn.textContent = s.status === 'wave' ? t.waveRunning : `${t.startWave} (Space)`;
+      this.startBtn.textContent = s.status === 'wave' ? t.waveRunning : (this.coarse ? t.startWave : `${t.startWave} (Space)`);
     });
 
     this.patch('shop', `${view.buildDefId}|${s.gold}`, () => {

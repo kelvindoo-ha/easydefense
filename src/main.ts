@@ -65,8 +65,16 @@ for (const type of ['pointerdown', 'keydown'] as const) {
   window.addEventListener(type, () => sfx.unlock(), { capture: true });
 }
 
-canvas.addEventListener('mousemove', (e) => (view.hoverTile = renderer.tileFromClient(e.clientX, e.clientY)));
-canvas.addEventListener('mouseleave', () => (view.hoverTile = null));
+// 마우스: 호버로 미리보기 → 클릭으로 건설
+// 터치/펜: 호버가 없으므로 첫 탭은 미리보기, 같은 칸을 한 번 더 탭하면 건설
+let lastPointerType = 'mouse';
+canvas.addEventListener('pointerdown', (e) => (lastPointerType = e.pointerType));
+canvas.addEventListener('pointermove', (e) => {
+  if (e.pointerType === 'mouse') view.hoverTile = renderer.tileFromClient(e.clientX, e.clientY);
+});
+canvas.addEventListener('pointerleave', (e) => {
+  if (e.pointerType === 'mouse') view.hoverTile = null;
+});
 canvas.addEventListener('contextmenu', (e) => {
   e.preventDefault();
   view.buildDefId = null;
@@ -76,11 +84,21 @@ canvas.addEventListener('click', (e) => {
   const tile = renderer.tileFromClient(e.clientX, e.clientY);
   if (!tile) return;
   const [col, row] = tile;
+  const touch = lastPointerType !== 'mouse';
+
   if (view.buildDefId) {
-    // 건설 모드 유지: 연속 건설이 편하도록. Shift 없이도 유지, 취소는 우클릭/Esc
-    report(game.placeTower(view.buildDefId, col, row));
+    if (touch) {
+      const same = view.hoverTile?.[0] === col && view.hoverTile?.[1] === row;
+      if (!same) {
+        view.hoverTile = tile;
+        return;
+      }
+    }
+    // 건설 모드 유지: 연속 건설이 편하도록. 취소는 우클릭/Esc/같은 타워 버튼 다시 누르기
+    if (report(game.placeTower(view.buildDefId, col, row)) && touch) view.hoverTile = null;
     return;
   }
+  if (touch) view.hoverTile = null;
   view.selectedTowerId = game.towerAt(col, row)?.id ?? null;
 });
 
