@@ -79,6 +79,8 @@ export interface GameRules {
   startGold: number;
   startLives: number;
   sellRefundRatio: number;
+  /** 웨이브 진행 중 다음 웨이브를 미리 부르면 받는 보너스 (다음 웨이브 bonus 대비 비율) */
+  earlyCallBonusRatio: number;
 }
 
 export interface GameConfig {
@@ -96,6 +98,8 @@ export type GameStatus = 'building' | 'wave' | 'won' | 'lost';
 export interface Enemy {
   id: number;
   defId: string;
+  /** 소속 웨이브 인덱스 */
+  wave: number;
   hp: number;
   maxHp: number;
   /** 경로 시작점부터 이동한 거리 (타일) */
@@ -133,6 +137,14 @@ export interface SpawnEntry {
   at: number;
   enemy: string;
   hpMul: number;
+  wave: number;
+}
+
+/** 시작됐지만 아직 끝나지 않은 웨이브 (조기 호출로 여러 개가 동시에 진행될 수 있다) */
+export interface ActiveWave {
+  index: number;
+  /** 아직 처치/누수되지 않은 적 수 (스폰 대기 포함) */
+  remaining: number;
 }
 
 /** 게임 이벤트: 사운드/이펙트/분석 로그용. step() 호출마다 비워진다. */
@@ -144,7 +156,7 @@ export type GameEvent =
   | { type: 'towerUpgraded'; towerId: number; defId: string; level: number }
   | { type: 'towerSold'; towerId: number; defId: string; refund: number }
   | { type: 'projectileHit'; pos: Vec2; splashRadius: number }
-  | { type: 'waveStarted'; wave: number }
+  | { type: 'waveStarted'; wave: number; earlyBonus: number }
   | { type: 'waveCleared'; wave: number; bonus: number }
   | { type: 'gameWon' }
   | { type: 'gameLost' };
@@ -154,15 +166,16 @@ export interface GameState {
   status: GameStatus;
   gold: number;
   lives: number;
-  /** 다음에 시작할(또는 진행 중인) 웨이브 인덱스, 0부터 */
+  /** 다음에 시작할 웨이브 인덱스 (= 지금까지 시작한 웨이브 수) */
   waveIndex: number;
+  activeWaves: ActiveWave[];
   enemies: Enemy[];
   towers: Tower[];
   projectiles: Projectile[];
   spawnQueue: SpawnEntry[];
   events: GameEvent[];
   nextId: number;
-  stats: { kills: number; leaks: number; goldEarned: number };
+  stats: { kills: number; leaks: number; goldEarned: number; wavesCleared: number };
 }
 
 export type CommandResult = { ok: true } | { ok: false; reason: string };

@@ -1,5 +1,6 @@
 {
   "startGold": 150,
   "startLives": 20,
-  "sellRefundRatio": 0.7
+  "sellRefundRatio": 0.7,
+  "earlyCallBonusRatio": 0.5
 }

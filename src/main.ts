@@ -144,7 +144,7 @@ function recordResult() {
   const s = game.state;
   const { next, newBest } = applyResult(records, {
     won: s.status === 'won',
-    wavesCleared: s.waveIndex,
+    wavesCleared: s.stats.wavesCleared,
     lives: s.lives,
   });
   records = next;

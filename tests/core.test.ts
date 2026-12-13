@@ -10,7 +10,7 @@ const DT = 1 / 60;
 function tinyConfig(overrides: Partial<GameConfig> = {}): GameConfig {
   return {
     ...defaultConfig,
-    rules: { startGold: 200, startLives: 5, sellRefundRatio: 0.5 },
+    rules: { startGold: 200, startLives: 5, sellRefundRatio: 0.5, earlyCallBonusRatio: 0.5 },
     map: { id: 't', name: 'test', cols: 10, rows: 3, path: [[-1, 1], [10, 1]] },
     waves: [{ bonus: 10, groups: [{ enemy: 'grunt', count: 1, interval: 1 }] }],
     ...overrides,
@@ -83,12 +83,17 @@ describe('commands', () => {
   });
 
   it('rejects placement without gold', () => {
-    const g = new Game(tinyConfig({ rules: { startGold: 10, startLives: 5, sellRefundRatio: 0.5 } }));
+    const g = new Game(tinyConfig({ rules: { startGold: 10, startLives: 5, sellRefundRatio: 0.5, earlyCallBonusRatio: 0.5 } }));
     expect(g.placeTower('arrow', 2, 0)).toEqual({ ok: false, reason: 'not enough gold' });
   });
 });
 
 describe('simulation', () => {
+  const twoWaves = [
+    { bonus: 10, groups: [{ enemy: 'grunt', count: 1, interval: 1 }] },
+    { bonus: 20, groups: [{ enemy: 'grunt', count: 1, interval: 1 }] },
+  ];
+
   it('enemy leaks and costs lives when undefended', () => {
     const g = new Game(tinyConfig());
     g.startWave();
@@ -133,6 +138,32 @@ describe('simulation', () => {
       frosted.step(DT);
     }
     expect(frosted.state.enemies[0]!.dist).toBeLessThan(plain.state.enemies[0]!.dist);
+  });
+
+  it('cannot call next wave while current wave is still spawning', () => {
+    const g = new Game(tinyConfig({ waves: twoWaves }));
+    g.startWave();
+    expect(g.canCallWave()).toBe(false);
+    expect(g.startWave()).toEqual({ ok: false, reason: 'wave still spawning' });
+  });
+
+  it('early call overlaps waves, pays early bonus and both clear bonuses', () => {
+    const g = new Game(tinyConfig({ waves: twoWaves }));
+    g.startWave();
+    runUntil(g, () => g.state.spawnQueue.length === 0 && g.state.enemies.length > 0);
+    expect(g.canCallWave()).toBe(true);
+    expect(g.earlyCallBonus()).toBe(10); // 20 * 0.5
+    const gold = g.state.gold;
+    expect(g.startWave()).toEqual({ ok: true });
+    expect(g.state.gold).toBe(gold + 10);
+    expect(g.state.activeWaves.map((w) => w.index)).toEqual([0, 1]);
+    expect(g.canCallWave()).toBe(false); // 더 부를 웨이브 없음
+
+    runUntil(g, () => g.isOver);
+    expect(g.state.status).toBe('won');
+    expect(g.state.stats.wavesCleared).toBe(2);
+    expect(g.state.stats.leaks).toBe(2);
+    expect(g.state.gold).toBe(gold + 10 + 10 + 20);
   });
 
   it('is deterministic', () => {

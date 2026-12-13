@@ -68,6 +68,7 @@ export function validateConfig(cfg: GameConfig): string[] {
 
   if (cfg.rules.startLives <= 0) err('rules.startLives must be > 0');
   if (cfg.rules.sellRefundRatio < 0 || cfg.rules.sellRefundRatio > 1) err('rules.sellRefundRatio must be in [0,1]');
+  if (cfg.rules.earlyCallBonusRatio < 0) err('rules.earlyCallBonusRatio must be >= 0');
 
   return errors;
 }
