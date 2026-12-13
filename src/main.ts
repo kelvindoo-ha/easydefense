@@ -106,7 +106,7 @@ canvas.addEventListener('click', (e) => {
 });
 
 window.addEventListener('keydown', (e) => {
-  if (e.repeat) return;
+  if (e.repeat || hud.introOpen) return;
   const def = game.config.towers.find((d) => d.hotkey === e.key);
   if (def) {
     view.buildDefId = view.buildDefId === def.id ? null : def.id;
@@ -149,6 +149,15 @@ window.addEventListener('keydown', (e) => {
 
 let records = load<Records>('records', emptyRecords);
 hud.setRecords(records);
+
+// 첫 방문 안내 (닫을 때까지 일시정지)
+if (!load('intro', { seen: false }).seen) {
+  paused = true;
+  hud.showIntro(() => {
+    paused = false;
+    save('intro', { seen: true });
+  });
+}
 
 function recordResult() {
   const s = game.state;

@@ -43,6 +43,7 @@ export class Hud {
   private records: Records | null = null;
   private newBest = false;
   private readonly toastEl = $('toast');
+  private readonly intro = $('intro');
   private readonly keys = new Map<string, string>();
   private toastTimer = 0;
   /** 터치 위주 기기 (단축키 안내 숨김) */
@@ -79,6 +80,26 @@ export class Hud {
     if (this.keys.get(slot) === key) return;
     this.keys.set(slot, key);
     render();
+  }
+
+  /** 첫 방문 안내. 닫으면 onClose 호출 */
+  showIntro(onClose: () => void) {
+    this.intro.innerHTML = `<div class="panel">
+      <h2>${t.introTitle}</h2>
+      <ul>${t.introBody.map((line) => `<li>${line}</li>`).join('')}</ul>
+      <button class="primary" data-action="intro-close">${t.introStart}</button>
+    </div>`;
+    this.intro.hidden = false;
+    const btn = this.intro.querySelector<HTMLButtonElement>('[data-action="intro-close"]')!;
+    btn.focus();
+    btn.addEventListener('click', () => {
+      this.intro.hidden = true;
+      onClose();
+    });
+  }
+
+  get introOpen() {
+    return !this.intro.hidden;
   }
 
   /** 기록 갱신 (게임 시작 시, 게임 종료 시 호출) */
@@ -156,14 +177,19 @@ export class Hud {
         return;
       }
       const def = game.towerDef(tower.defId);
-      const st = game.towerStats(tower);
       const cost = game.upgradeCost(tower);
+      const st = game.towerStats(tower);
+      const nx = cost === null ? null : game.towerStats({ ...tower, level: tower.level + 1 });
+      const up = (cur: number, next: number | undefined, digits: number) =>
+        next === undefined || next.toFixed(digits) === cur.toFixed(digits)
+          ? cur.toFixed(digits)
+          : `${cur.toFixed(digits)} <span class="up">→ ${next.toFixed(digits)}</span>`;
       this.inspector.innerHTML = `
         <div class="insp-title"><span class="swatch" style="background:${def.color}"></span>${def.name}
           <span class="muted">${t.level} ${tower.level + 1}/${def.upgrades.length + 1}</span></div>
         <dl>
-          <dt>${t.damage}</dt><dd>${st.damage.toFixed(0)}</dd>
-          <dt>${t.range}</dt><dd>${st.range.toFixed(1)}</dd>
+          <dt>${t.damage}</dt><dd>${up(st.damage, nx?.damage, 0)}</dd>
+          <dt>${t.range}</dt><dd>${up(st.range, nx?.range, 1)}</dd>
           <dt>${t.fireRate}</dt><dd>${st.fireRate.toFixed(1)}/s</dd>
         </dl>
         <div class="row">
