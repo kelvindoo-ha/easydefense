@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { defaultConfig, validateConfig } from '../src/core/config';
+import { configForMap, defaultConfig, maps, validateConfig } from '../src/core/config';
 import { Game } from '../src/core/game';
 import { buildPath, positionAt } from '../src/core/path';
 import type { GameConfig } from '../src/core/types';
@@ -24,6 +24,17 @@ function runUntil(game: Game, cond: () => boolean, maxSeconds = 600) {
 describe('data', () => {
   it('default config is valid', () => {
     expect(validateConfig(defaultConfig)).toEqual([]);
+  });
+
+  it('every map is valid', () => {
+    for (const m of maps) expect(validateConfig(configForMap(m.id)), m.id).toEqual([]);
+  });
+
+  it('detects blocked tile on path', () => {
+    const cfg = tinyConfig();
+    expect(validateConfig({ ...cfg, map: { ...cfg.map, blocked: [[3, 1]] } })).toContain(
+      'map t: blocked tile [3,1] is on the path',
+    );
   });
 
   it('detects unknown enemy in wave', () => {

@@ -38,6 +38,8 @@ export const t = {
   lost: '패배…',
   restart: '다시 하기',
   records: '내 기록',
+  maps: '맵',
+  mapLocked: '첫 웨이브 전이나 게임이 끝난 뒤에 바꿀 수 있어요.',
   newBest: '🏆 새 기록!',
   recordsLine: (bestWave: number, wins: number, plays: number, bestLives: number) =>
     `최고 웨이브 ${bestWave} · 승리 ${wins}/${plays}판` + (wins > 0 ? ` · 최다 남은 라이프 ${bestLives}` : ''),
