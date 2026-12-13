@@ -1,5 +1,6 @@
 import type { Game } from '../core/game';
 import type { ViewState } from '../render/renderer';
+import type { Records } from './records';
 import { t } from './strings';
 
 /** HUD 가 사용자 조작을 main 으로 전달하는 콜백 */
@@ -36,6 +37,9 @@ export class Hud {
   private readonly inspector = $('inspector');
   private readonly nextWave = $('next-wave');
   private readonly overlay = $('overlay');
+  private readonly recordsEl = $('records');
+  private records: Records | null = null;
+  private newBest = false;
   private readonly toastEl = $('toast');
   private readonly keys = new Map<string, string>();
   private toastTimer = 0;
@@ -68,6 +72,18 @@ export class Hud {
     if (this.keys.get(slot) === key) return;
     this.keys.set(slot, key);
     render();
+  }
+
+  /** 기록 갱신 (게임 시작 시, 게임 종료 시 호출) */
+  setRecords(records: Records, newBest = false) {
+    this.records = records;
+    this.newBest = newBest;
+    this.keys.delete('overlay');
+    const r = records;
+    this.recordsEl.innerHTML =
+      r.plays === 0
+        ? ''
+        : `<h3>${t.records}</h3><p class="muted">${t.recordsLine(r.bestWave, r.wins, r.plays, r.bestLives)}</p>`;
   }
 
   toast(message: string) {
@@ -162,6 +178,8 @@ export class Hud {
       this.overlay.innerHTML = `<div class="panel ${s.status}">
         <h2>${s.status === 'won' ? t.won : t.lost}</h2>
         <p>${t.resultLine(s.waveIndex, total, s.stats.kills)}</p>
+        ${this.newBest ? `<p class="new-best">${t.newBest}</p>` : ''}
+        ${this.records ? `<p class="muted">${t.recordsLine(this.records.bestWave, this.records.wins, this.records.plays, this.records.bestLives)}</p>` : ''}
         <button data-action="restart">${t.restart}</button>
       </div>`;
     });

@@ -81,3 +81,5 @@ kbd { font-size: 11px; color: var(--muted); border: 1px solid var(--line); borde
 #toast.show { opacity: 1; transform: translate(-50%, 0); }
 
 footer { margin-top: 12px; color: var(--muted); font-size: 12px; text-align: center; }
+#overlay .new-best { color: var(--gold); font-weight: 700; }
+#records p { margin: 0; }
