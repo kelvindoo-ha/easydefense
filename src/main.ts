@@ -2,6 +2,7 @@ import './style.css';
 import { defaultConfig, validateConfig } from './core/config';
 import { Game } from './core/game';
 import type { CommandResult } from './core/types';
+import { Sfx } from './audio/sfx';
 import { Renderer, type ViewState } from './render/renderer';
 import { Hud } from './ui/hud';
 import { t } from './ui/strings';
@@ -17,11 +18,15 @@ let game = new Game(defaultConfig);
 const canvas = document.getElementById('game') as HTMLCanvasElement;
 const renderer = new Renderer(canvas, game);
 const view: ViewState = { hoverTile: null, buildDefId: null, selectedTowerId: null };
+const sfx = new Sfx();
 let speedIndex = 0;
 let paused = false;
 
 function report(result: CommandResult) {
-  if (!result.ok) hud.toast(t.reasons[result.reason] ?? result.reason);
+  if (!result.ok) {
+    hud.toast(t.reasons[result.reason] ?? result.reason);
+    sfx.play('error');
+  }
   return result.ok;
 }
 
@@ -33,6 +38,7 @@ const hud = new Hud({
   startWave: () => report(game.startWave()),
   toggleSpeed: () => (speedIndex = (speedIndex + 1) % SPEEDS.length),
   togglePause: () => (paused = !paused),
+  toggleMute: () => sfx.toggleMute(),
   upgradeSelected() {
     if (view.selectedTowerId !== null) report(game.upgradeTower(view.selectedTowerId));
   },
@@ -50,6 +56,11 @@ const hud = new Hud({
 });
 
 // ── 입력 ─────────────────────────────────────────────────────
+
+// 브라우저 자동재생 정책: 첫 사용자 입력에서 오디오를 연다
+for (const type of ['pointerdown', 'keydown'] as const) {
+  window.addEventListener(type, () => sfx.unlock(), { capture: true });
+}
 
 canvas.addEventListener('mousemove', (e) => (view.hoverTile = renderer.tileFromClient(e.clientX, e.clientY)));
 canvas.addEventListener('mouseleave', () => (view.hoverTile = null));
@@ -99,6 +110,9 @@ window.addEventListener('keydown', (e) => {
     case 'p':
       paused = !paused;
       break;
+    case 'm':
+      sfx.toggleMute();
+      break;
   }
 });
 
@@ -119,9 +133,11 @@ function frame(now: number) {
     }
   }
 
-  renderer.pushEvents(game.drainEvents());
+  const events = game.drainEvents();
+  renderer.pushEvents(events);
+  sfx.handle(events);
   renderer.draw(view, paused ? 0 : realDt);
-  hud.update(game, view, SPEEDS[speedIndex]!, paused);
+  hud.update(game, view, SPEEDS[speedIndex]!, paused, sfx.muted);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

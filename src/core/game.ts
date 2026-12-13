@@ -127,15 +127,9 @@ export class Game {
     if (this.state.gold < def.cost) return fail('not enough gold');
 
     this.state.gold -= def.cost;
-    this.state.towers.push({
-      id: this.state.nextId++,
-      defId,
-      col,
-      row,
-      level: 0,
-      cooldown: 0,
-      totalSpent: def.cost,
-    });
+    const id = this.state.nextId++;
+    this.state.towers.push({ id, defId, col, row, level: 0, cooldown: 0, totalSpent: def.cost });
+    this.emit({ type: 'towerPlaced', towerId: id, defId });
     return ok();
   }
 
@@ -150,6 +144,7 @@ export class Game {
     this.state.gold -= cost;
     tower.totalSpent += cost;
     tower.level++;
+    this.emit({ type: 'towerUpgraded', towerId: tower.id, defId: tower.defId, level: tower.level });
     return ok();
   }
 
@@ -158,8 +153,10 @@ export class Game {
     const idx = this.state.towers.findIndex((t) => t.id === towerId);
     if (idx < 0) return fail('no such tower');
     const tower = this.state.towers[idx]!;
-    this.state.gold += this.sellValue(tower);
+    const refund = this.sellValue(tower);
+    this.state.gold += refund;
     this.state.towers.splice(idx, 1);
+    this.emit({ type: 'towerSold', towerId: tower.id, defId: tower.defId, refund });
     return ok();
   }
 
@@ -278,7 +275,7 @@ export class Game {
         slow: def.slow,
       });
       tower.cooldown = 1 / stats.fireRate;
-      this.emit({ type: 'towerFired', towerId: tower.id });
+      this.emit({ type: 'towerFired', towerId: tower.id, defId: tower.defId });
     }
   }
 

@@ -139,7 +139,10 @@ export interface SpawnEntry {
 export type GameEvent =
   | { type: 'enemyKilled'; enemyId: number; defId: string; reward: number; pos: Vec2 }
   | { type: 'enemyLeaked'; enemyId: number; defId: string; damage: number }
-  | { type: 'towerFired'; towerId: number }
+  | { type: 'towerFired'; towerId: number; defId: string }
+  | { type: 'towerPlaced'; towerId: number; defId: string }
+  | { type: 'towerUpgraded'; towerId: number; defId: string; level: number }
+  | { type: 'towerSold'; towerId: number; defId: string; refund: number }
   | { type: 'projectileHit'; pos: Vec2; splashRadius: number }
   | { type: 'waveStarted'; wave: number }
   | { type: 'waveCleared'; wave: number; bonus: number }
