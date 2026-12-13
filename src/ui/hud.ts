@@ -8,6 +8,7 @@ export interface HudActions {
   startWave(): void;
   toggleSpeed(): void;
   togglePause(): void;
+  toggleMute(): void;
   upgradeSelected(): void;
   sellSelected(): void;
   restart(): void;
@@ -30,6 +31,7 @@ export class Hud {
   private readonly startBtn = $<HTMLButtonElement>('btn-start');
   private readonly speedBtn = $<HTMLButtonElement>('btn-speed');
   private readonly pauseBtn = $<HTMLButtonElement>('btn-pause');
+  private readonly muteBtn = $<HTMLButtonElement>('btn-mute');
   private readonly shop = $('shop-list');
   private readonly inspector = $('inspector');
   private readonly nextWave = $('next-wave');
@@ -42,6 +44,7 @@ export class Hud {
     this.startBtn.addEventListener('click', () => actions.startWave());
     this.speedBtn.addEventListener('click', () => actions.toggleSpeed());
     this.pauseBtn.addEventListener('click', () => actions.togglePause());
+    this.muteBtn.addEventListener('click', () => actions.toggleMute());
     $('help').textContent = t.help;
     $('shop-title').textContent = t.shop;
 
@@ -74,7 +77,7 @@ export class Hud {
     this.toastTimer = window.setTimeout(() => this.toastEl.classList.remove('show'), 1400);
   }
 
-  update(game: Game, view: ViewState, speed: number, paused: boolean) {
+  update(game: Game, view: ViewState, speed: number, paused: boolean, muted: boolean) {
     const s = game.state;
     const total = game.totalWaves;
     const inWave = s.status === 'wave' || s.status === 'lost';
@@ -84,6 +87,10 @@ export class Hud {
     this.patch('lives', String(s.lives), () => (this.lives.textContent = `${t.lives} ${s.lives}`));
     this.patch('wave', `${shownWave}/${total}`, () => (this.wave.textContent = `${t.wave} ${shownWave}/${total}`));
     this.patch('speed', String(speed), () => (this.speedBtn.textContent = `${speed}x`));
+    this.patch('mute', String(muted), () => {
+      this.muteBtn.textContent = muted ? t.soundOff : t.soundOn;
+      this.muteBtn.setAttribute('aria-pressed', String(muted));
+    });
     this.patch('pause', String(paused), () => (this.pauseBtn.textContent = paused ? t.resume : t.pause));
     this.patch('start', s.status, () => {
       this.startBtn.disabled = s.status !== 'building';

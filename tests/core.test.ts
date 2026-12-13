@@ -63,6 +63,16 @@ describe('commands', () => {
     expect(g.state.towers).toHaveLength(0);
   });
 
+  it('emits build/upgrade/sell events', () => {
+    const g = new Game(tinyConfig());
+    g.placeTower('arrow', 2, 0);
+    const id = g.state.towers[0]!.id;
+    g.upgradeTower(id);
+    g.sellTower(id);
+    expect(g.drainEvents().map((e) => e.type)).toEqual(['towerPlaced', 'towerUpgraded', 'towerSold']);
+    expect(g.drainEvents()).toEqual([]);
+  });
+
   it('rejects invalid placement', () => {
     const g = new Game(tinyConfig());
     expect(g.placeTower('arrow', 2, 1)).toEqual({ ok: false, reason: 'on path' });

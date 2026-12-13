@@ -7,6 +7,8 @@ export const t = {
   waveRunning: '진행 중…',
   pause: '일시정지',
   resume: '계속',
+  soundOn: '소리 켬',
+  soundOff: '소리 끔',
   shop: '타워',
   splash: '범위',
   slow: '감속',
@@ -24,7 +26,7 @@ export const t = {
   lost: '패배…',
   restart: '다시 하기',
   resultLine: (waves: number, total: number, kills: number) => `클리어 웨이브 ${waves}/${total} · 처치 ${kills}`,
-  help: '1·2·3 타워 선택 · 클릭 건설 · 우클릭/Esc 취소 · Space 웨이브 · U 업그레이드 · S 판매 · F 배속 · P 일시정지',
+  help: '1·2·3 타워 선택 · 클릭 건설 · 우클릭/Esc 취소 · Space 웨이브 · U 업그레이드 · S 판매 · F 배속 · P 일시정지 · M 소리',
   reasons: {
     'not enough gold': '골드가 부족합니다',
     'on path': '길 위에는 지을 수 없습니다',
